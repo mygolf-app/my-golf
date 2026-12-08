@@ -39,7 +39,6 @@ input[type=date]::-webkit-calendar-picker-indicator{margin:0}
 <style>
 .shell{max-width:560px;margin:0 auto;min-height:100vh;padding-bottom:96px}
 header{position:relative;background:var(--g);color:#fff;padding:calc(18px + env(safe-area-inset-top)) 18px 22px;border-radius:0 0 22px 22px}
-#gear{position:absolute;right:10px;top:calc(10px + env(safe-area-inset-top));background:transparent;color:#fff;width:44px;padding:0;display:grid;place-items:center}
 header h1,header p{padding-right:40px}
 header h1{margin:0;font:700 28px/1.05 "Barlow Condensed",sans-serif;letter-spacing:.01em}
 header p{margin:2px 0 0;color:#cfe3d7;font-size:14px}
@@ -56,7 +55,7 @@ main{padding:14px}
 label{display:block;font-size:14px;color:var(--mut);margin:10px 0 4px}
 .grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
 nav.tabs{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);display:flex;justify-content:center;padding:6px 6px calc(6px + env(safe-area-inset-bottom))}
-nav.tabs div{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));width:100%;max-width:560px;gap:4px}
+nav.tabs div{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));width:100%;max-width:560px;gap:4px}
 nav.tabs button{background:transparent;font-size:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:4px;color:var(--mut)}
 nav.tabs button.on{color:var(--g2)}
 nav.tabs svg{width:24px;height:24px}
@@ -64,7 +63,7 @@ nav.tabs svg{width:24px;height:24px}
 .toast.show{opacity:1}
 </style>
 <div class="shell">
-<header><h1 id="ttl">Mi Golf</h1><p id="sub">Cargando…</p><button id="gear" aria-label="Ajustes"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.3 4.3c.4-1.8 3-1.8 3.4 0a1.7 1.7 0 0 0 2.6 1.1c1.5-.9 3.3.8 2.4 2.4a1.7 1.7 0 0 0 1 2.5c1.8.4 1.8 3 0 3.4a1.7 1.7 0 0 0-1 2.6c.9 1.5-.9 3.3-2.4 2.4a1.7 1.7 0 0 0-2.6 1c-.4 1.8-3 1.8-3.4 0a1.7 1.7 0 0 0-2.6-1c-1.5.9-3.3-.9-2.4-2.4a1.7 1.7 0 0 0-1-2.6c-1.8-.4-1.8-3 0-3.4a1.7 1.7 0 0 0 1-2.5c-.9-1.6.9-3.3 2.4-2.4a1.7 1.7 0 0 0 2.6-1.1z"/><circle cx="12" cy="12" r="3"/></svg></button></header>
+<header><h1 id="ttl">Mi Golf</h1><p id="sub">Cargando…</p></header>
 <main id="app"><div class="card mut">Cargando…</div></main>
 </div>
 <style>
@@ -138,6 +137,7 @@ td .m{display:inline-grid;place-items:center;width:30px;height:30px;font:700 18p
 <button data-v="play"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 21V3l12 5-12 5"/></svg>Jugar</button>
 <button data-v="courses"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2"/></svg>Campos</button>
 <button data-v="players"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14.8c2 .7 3.2 2.4 3.6 5.2"/></svg>Jugadores</button>
+<button data-v="settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.3 4.3c.4-1.8 3-1.8 3.4 0a1.7 1.7 0 0 0 2.6 1.1c1.5-.9 3.3.8 2.4 2.4a1.7 1.7 0 0 0 1 2.5c1.8.4 1.8 3 0 3.4a1.7 1.7 0 0 0-1 2.6c.9 1.5-.9 3.3-2.4 2.4a1.7 1.7 0 0 0-2.6 1c-.4 1.8-3 1.8-3.4 0a1.7 1.7 0 0 0-2.6-1c-1.5.9-3.3-.9-2.4-2.4a1.7 1.7 0 0 0-1-2.6c-1.8-.4-1.8-3 0-3.4a1.7 1.7 0 0 0 1-2.5c-.9-1.6.9-3.3 2.4-2.4a1.7 1.7 0 0 0 2.6-1.1z"/><circle cx="12" cy="12" r="3"/></svg>Ajustes</button>
 </div></nav>
 <div class="toast" id="toast"></div>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
@@ -321,10 +321,9 @@ function render(){
   if(!S.ready)return;
   if(!USER)S.view='auth';
   document.querySelector('nav.tabs').style.display=S.view==='auth'?'none':'';
-  $('#gear').style.display=S.view==='auth'||S.view==='settings'?'none':'';
   if(USER)applyTheme();wake(S.view==='play');
   if(S.view==='auth'){authView();return}
-  document.querySelectorAll('nav.tabs button').forEach(b=>b.classList.toggle('on',b.dataset.v===({settings:'',rmap:'home',round:'home',history:'home',newround:'play',newcourse:'courses',bag:'home'}[S.view]||S.view)));
+  document.querySelectorAll('nav.tabs button').forEach(b=>b.classList.toggle('on',b.dataset.v===({rmap:'home',round:'home',history:'home',newround:'play',newcourse:'courses',bag:'home'}[S.view]||S.view)));
   ({home,play,history,courses,newround,newcourse,players,bag,rmap,settings,round:roundView})[S.view]();
 }
 function home(){
@@ -626,8 +625,7 @@ function settings(){
   const seg=(k,opts)=>`<div class="seg" role="radiogroup">${opts.map(([v,l])=>`<button role="radio" aria-checked="${st[k]===v}" class="${st[k]===v?'on':''}" data-sk="${k}" data-sv="${v}">${l}</button>`).join('')}</div>`;
   const sw=(k,l,d)=>`<label class="srow"><span><span class="st">${l}</span>${d?`<span class="sd">${d}</span>`:''}</span><input type="checkbox" class="swi" data-tk="${k}"${st[k]?' checked':''}></label>`;
   head('Ajustes',USER.email||'');
-  app.innerHTML=`<button id="bk" style="margin-bottom:10px">← Volver</button>
-  <div class="sh">Cuenta</div><div class="card sg">
+  app.innerHTML=`<div class="sh">Cuenta</div><div class="card sg">
    <label class="srow"><span class="st">Nombre</span><input id="snm" value="${esc(me.name||'')}" style="max-width:60%;text-align:right"></label>
    <div class="srow"><span class="st">Correo</span><span class="mut">${esc(USER.email||'')}${isAdmin()?' · Administrador':''}</span></div>
    <div class="srow"><span><span class="st">Contraseña</span><span class="sd">${pwd?'Te mandamos un correo para cambiarla.':ggl?'Entras con Google. Si quieres, crea también una contraseña con este correo.':''}</span></span><button id="spw">${pwd?'Cambiar':'Crear'}</button></div>
@@ -646,7 +644,6 @@ function settings(){
    <p class="mut" style="font-size:14px;margin:4px 0 10px">Mi Golf guarda tu correo, tu nombre y lo que apuntas (rondas, jugadores, bolsa y recorridos GPS) para que lo veas desde cualquier móvil. Solo tú puedes verlo. Los campos de golf son comunes para todos.</p>
    <button class="danger full" id="sdel">Borrar mi cuenta y todos mis datos</button></div>
   <p class="mut" style="text-align:center;font-size:13px">Mi Golf · versión ${APPV.slice(6,8)}/${APPV.slice(4,6)}/${APPV.slice(0,4)} ${APPV.slice(8,10)}:${APPV.slice(10,12)}</p>`;
-  $('#bk').onclick=()=>go('home');
   $('#snm').onchange=e=>{const n=e.target.value.trim();if(!n)return;const pid=prof().pid;if(pid)save('players',pid,{...S.players[pid],name:n},true);try{USER.updateProfile({displayName:n})}catch(_){}toast('Nombre guardado')};
   $('#spw').onclick=async()=>{try{await fauth.sendPasswordResetEmail(USER.email);toast('Te hemos mandado un correo a '+USER.email)}catch(x){toast(aerr(x))}};
   $('#slo').onclick=()=>{UNSUB.forEach(f=>f());UNSUB=[];fauth.signOut()};
@@ -656,10 +653,9 @@ function settings(){
   app.querySelectorAll('[data-tk]').forEach(i=>i.onchange=()=>{setS(i.dataset.tk,i.checked);toast(i.checked?'Activado':'Desactivado')});
   $('#sdel').onclick=()=>{const b=$('#sdel');if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Toca otra vez: se borra todo y no se puede deshacer';return}deleteAccount()};
 }
-$('#gear').onclick=()=>go('settings');
 document.querySelector('nav.tabs').onclick=e=>{const b=e.target.closest('button');if(!b)return;const v=b.dataset.v;go(v==='play'&&!activeId()?'newround':v,{sub:'hole'})};
 init();
-const APPV='20261208222136';
+const APPV='20261208222518';
 async function checkUpdate(){try{const t=await (await fetch('./?nc='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const APPV='(\d+)'/);if(m&&m[1]!==APPV&&sessionStorage.getItem('golf_upd')!==m[1]){sessionStorage.setItem('golf_upd',m[1]);location.replace('./?v='+m[1])}}catch(e){}}
 checkUpdate();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkUpdate()});
 }

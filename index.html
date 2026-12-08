@@ -225,7 +225,8 @@ function oldLocal(){
   return{rounds,players,profile:LS.get('golf_profile')||{}};
 }
 function createProfile(){const pid='p'+Date.now(),name=S.pendingName||(USER.displayName)||(USER.email||'').split('@')[0]||'Yo';save('players',pid,{name,hi:''},true);save('profile','me',{...prof(),pid},true);S.pendingName=null}
-function afterLoad(){S.oldData=oldLocal();if(!prof().pid&&!S.oldData)createProfile();if(S.view==='auth')S.view='home';render()}
+function ping(){try{const pl=S.players[prof().pid]||{};fdb.collection('stats').doc(USER.uid).set({name:pl.name||USER.displayName||'',email:USER.email||'',last:Date.now(),created:Date.parse((USER.metadata||{}).creationTime)||null,rounds:Object.values(S.rounds).filter(r=>r.done).length},{merge:true}).catch(()=>{})}catch(e){}}
+function afterLoad(){S.oldData=oldLocal();if(!prof().pid&&!S.oldData)createProfile();if(S.view==='auth')S.view='home';render();setTimeout(ping,1500)}
 function migrate(){
   const o=S.oldData;if(!o)return;
   for(const [id,r] of Object.entries(o.rounds))save('rounds',id,r,true);
@@ -239,6 +240,7 @@ function migrate(){
 function skipMigrate(){LS.set('golf_migrated','no');S.oldData=null;if(!prof().pid)createProfile();render()}
 async function deleteAccount(){
   try{for(const c of['rounds','players','profile','courses','meta']){const q=await fdb.collection('users').doc(USER.uid).collection(c).get();for(const d of q.docs)await d.ref.delete()}
+    try{await fdb.collection('stats').doc(USER.uid).delete()}catch(e){}
     await USER.delete();toast('Cuenta borrada')}
   catch(e){console.error(e);toast(e.code==='auth/requires-recent-login'?'Por seguridad, cierra sesión, vuelve a entrar y repítelo':'No se pudo borrar la cuenta')}
 }
@@ -692,6 +694,21 @@ function rmap(){
 }
 
 /* ---------- ajustes ---------- */
+async function loadUsers(){
+  const el=$('#adm');if(!el)return;
+  try{const q=await fdb.collection('stats').get();const us=q.docs.map(d=>d.data()).sort((a,b)=>(b.last||0)-(a.last||0));
+    const wk=Date.now()-7*864e5,act=us.filter(u=>(u.last||0)>wk).length,rd=us.reduce((a,u)=>a+(u.rounds||0),0);
+    const ago=t=>{if(!t)return'';const d=Math.floor((Date.now()-t)/864e5);return d<=0?'hoy':d===1?'ayer':'hace '+d+' días'};
+    if(!$('#adm'))return;
+    $('#adm').innerHTML=`<div class="grid3" style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center">
+      <div><div class="big num" style="font-size:36px">${us.length}</div><div class="mut">usuarios</div></div>
+      <div><div class="big num" style="font-size:36px">${act}</div><div class="mut">activos 7 días</div></div>
+      <div><div class="big num" style="font-size:36px">${rd}</div><div class="mut">rondas</div></div></div>
+      <details style="margin-top:10px"><summary style="cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:600">Ver la lista</summary>
+      ${us.map(u=>`<div class="srow" style="padding:8px 0;border-top:1px solid var(--line)"><span><span class="st">${esc(u.name||'Sin nombre')}</span><span class="sd">${esc(u.email||'')}</span></span><span class="mut" style="text-align:right;font-size:13px">${ago(u.last)}<br>${u.rounds||0} ${u.rounds===1?"ronda":"rondas"}</span></div>`).join('')}</details>
+      <p class="mut" style="font-size:13px;margin:8px 0 0">Cuenta a quien ha abierto la app desde el 8/12/2026. La lista completa de cuentas está en Firebase → Authentication.</p>`}
+  catch(e){console.error(e);if($('#adm'))$('#adm').innerHTML='<span class="mut">No se pudo cargar la lista de usuarios.</span>'}
+}
 function settings(){
   const st=SET(),me=S.players[prof().pid]||{},cs=Object.entries(S.courses).sort((a,b)=>a[1].name.localeCompare(b[1].name));
   const pwd=(USER.providerData||[]).some(p=>p.providerId==='password'),ggl=(USER.providerData||[]).some(p=>p.providerId==='google.com');
@@ -708,9 +725,10 @@ function settings(){
    <div class="srow"><span class="st">Correo</span><span class="mut">${esc(USER.email||'')}${isAdmin()?' · Administrador':''}</span></div>
    <div class="srow"><span><span class="st">Contraseña</span><span class="sd">${pwd?'Te mandamos un correo para cambiarla.':ggl?'Entras con Google. Si quieres, crea también una contraseña con este correo.':''}</span></span><button id="spw">${pwd?'Cambiar':'Crear'}</button></div>
    <div class="srow"><span class="st">Cerrar sesión</span><button id="slo">Salir</button></div></div>
+  ${isAdmin()?`<div class="sh">Usuarios de My Golf</div><div class="card" id="adm"><span class="mut">Cargando…</span></div>`:''}
   <div class="sh">Juego</div><div class="card sg">
    <label class="srow"><span class="st">Campo habitual</span><select id="shm" style="max-width:55%">${cs.map(([id,c])=>`<option value="${esc(id)}"${id===prof().home?' selected':''}>${esc(c.name)}</option>`).join('')}</select></label>
-   <label class="srow"><span class="st">Salida habitual</span><select id="ste" style="max-width:55%">${['','Blancas','Amarillas','Azules'].map(x=>`<option value="${x}"${x===st.tee?' selected':''}>${x||'Sin elegir'}</option>`).join('')}</select></label>
+   <label class="srow"><span class="st">Salida habitual</span><select id="ste" style="max-width:55%">${['','Blancas','Amarillas'].map(x=>`<option value="${x}"${x===st.tee?' selected':''}>${x||'Sin elegir'}</option>`).join('')}</select></label>
    <div class="srow"><span class="st">Hoyos</span>${seg('holes',[['18','18'],['9','9']])}</div>
    <div class="srow"><span class="st">Distancias en</span>${seg('units',[['m','Metros'],['yd','Yardas']])}</div></div>
   <div class="sh">GPS y mapa</div><div class="card sg">
@@ -719,9 +737,10 @@ function settings(){
   <div class="sh">Apariencia</div><div class="card sg">
    <div class="srow"><span class="st">Tema</span>${seg('theme',[['light','Claro'],['dark','Oscuro'],['auto','Auto']])}</div></div>
   <div class="sh">Privacidad</div><div class="card sg">
-   <p class="mut" style="font-size:14px;margin:4px 0 10px">My Golf guarda tu correo, tu nombre y lo que apuntas (rondas, jugadores, bolsa y recorridos GPS) para que lo veas desde cualquier móvil. Solo tú puedes verlo. Los campos de golf son comunes para todos.</p>
+   <p class="mut" style="font-size:14px;margin:4px 0 10px">My Golf guarda tu correo, tu nombre y lo que apuntas (rondas, jugadores, bolsa y recorridos GPS) para que lo veas desde cualquier móvil. Solo tú puedes ver tus rondas y jugadores. El administrador de la app ve tu nombre, tu correo, cuándo entraste por última vez y cuántas rondas llevas. Los campos de golf son comunes para todos.</p>
    <button class="danger full" id="sdel">Borrar mi cuenta y todos mis datos</button></div>
   <p class="mut" style="text-align:center;font-size:13px">My Golf · versión ${APPV.slice(6,8)}/${APPV.slice(4,6)}/${APPV.slice(0,4)} ${APPV.slice(8,10)}:${APPV.slice(10,12)}</p>`;
+  if(isAdmin())loadUsers();
   $('#shr').onclick=async()=>{const d={title:'My Golf',text:'Te paso My Golf, una app para apuntar tus rondas de golf. Ábrela en Safari y añádela a la pantalla de inicio:',url:APPURL};
     if(navigator.share){try{await navigator.share(d)}catch(e){}}else $('#cpy').click()};
   $('#cpy').onclick=async()=>{try{await navigator.clipboard.writeText(APPURL);toast('Enlace copiado')}catch(e){toast(APPURL)}};
@@ -759,7 +778,7 @@ document.querySelector('nav.tabs').onclick=e=>{const b=e.target.closest('button'
   }
 }
 init();
-const APPV='20261208232736';
+const APPV='20261208233441';
 async function checkUpdate(){try{const t=await (await fetch('./?nc='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const APPV='(\d+)'/);if(m&&m[1]!==APPV&&sessionStorage.getItem('golf_upd')!==m[1]){sessionStorage.setItem('golf_upd',m[1]);location.replace('./?v='+m[1])}}catch(e){}}
 checkUpdate();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkUpdate()});
 }

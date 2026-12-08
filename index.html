@@ -452,7 +452,7 @@ function roundView(){
 function courses(){
   const cs=Object.entries(S.courses).sort((a,b)=>a[1].name.localeCompare(b[1].name)),hm=me().home;
   head('Campos','Dime en el chat dónde juegas y cargo el campo');
-  app.innerHTML=`${cs.map(([id,c])=>`<div class="card"><div class="row sp"><h2 style="margin:0">${esc(c.name)}</h2>${id===hm?'<span class="mut">Tu campo</span>':`<button data-home="${esc(id)}">Marcar como mi campo</button>`}</div>
+  app.innerHTML=`<input id="cq" type="search" placeholder="Buscar campo o pueblo…" aria-label="Buscar campo" style="margin-bottom:12px">${cs.map(([id,c])=>`<div class="card" data-q="${esc((c.name+' '+(c.place||'')).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,''))}"><div class="row sp"><h2 style="margin:0">${esc(c.name)}</h2>${id===hm?'<span class="mut">Tu campo</span>':`<button data-home="${esc(id)}">Marcar como mi campo</button>`}</div>
    <p class="mut" style="margin:6px 0">${esc(c.place||'')} · Par ${c.par.reduce((a,b)=>a+b,0)}</p>
    <div class="scroll"><table><thead><tr><th class="l">Salida</th><th>Valor de campo</th><th>Slope</th></tr></thead><tbody>${(c.tees||[]).map(t=>`<tr><td class="l">${esc(t.name)}</td><td>${esc(t.cr??'—')}</td><td>${esc(t.slope??'—')}</td></tr>`).join('')}</tbody></table></div>
    <details style="margin-top:10px"><summary style="cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:600">Ver tarjeta del campo</summary>${courseTable(c,(c.tees&&c.tees[0]&&c.tees[0].name)||'')}</details>
@@ -460,6 +460,7 @@ function courses(){
    <div class="card"><h2>Añadir un campo</h2><p class="mut" style="margin-top:0">Lo más fácil: dime en el chat el nombre del campo y cargo su tarjeta. Si prefieres, puedes meterlo tú.</p><button class="grn full" id="nc">Añadir campo a mano</button></div>`;
   $('#nc').onclick=()=>go('newcourse',{editId:null});
   app.querySelectorAll('[data-edc]').forEach(b=>b.onclick=()=>go('newcourse',{editId:b.dataset.edc}));
+  $('#cq').oninput=e=>{const q=e.target.value.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim();app.querySelectorAll('[data-q]').forEach(c=>c.style.display=!q||c.dataset.q.includes(q)?'':'none')};
   app.querySelectorAll('[data-home]').forEach(b=>b.onclick=()=>{save('profile','me',{...prof(),home:b.dataset.home},true);courses()});
   app.querySelectorAll('[data-delc]').forEach(b=>b.onclick=()=>{if(b.dataset.sure){del('courses',b.dataset.delc);courses()}else{b.dataset.sure=1;b.textContent='Toca otra vez para borrar'}});
 }
@@ -692,7 +693,7 @@ document.querySelector('nav.tabs').onclick=e=>{const b=e.target.closest('button'
   }
 }
 init();
-const APPV='20261208230651';
+const APPV='20261208231944';
 async function checkUpdate(){try{const t=await (await fetch('./?nc='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const APPV='(\d+)'/);if(m&&m[1]!==APPV&&sessionStorage.getItem('golf_upd')!==m[1]){sessionStorage.setItem('golf_upd',m[1]);location.replace('./?v='+m[1])}}catch(e){}}
 checkUpdate();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkUpdate()});
 }

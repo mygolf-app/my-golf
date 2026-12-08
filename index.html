@@ -225,7 +225,8 @@ function oldLocal(){
   return{rounds,players,profile:LS.get('golf_profile')||{}};
 }
 function createProfile(){const pid='p'+Date.now(),name=S.pendingName||(USER.displayName)||(USER.email||'').split('@')[0]||'Yo';save('players',pid,{name,hi:''},true);save('profile','me',{...prof(),pid},true);S.pendingName=null}
-function ping(){try{const pl=S.players[prof().pid]||{};fdb.collection('stats').doc(USER.uid).set({name:pl.name||USER.displayName||'',email:USER.email||'',last:Date.now(),created:Date.parse((USER.metadata||{}).creationTime)||null,rounds:Object.values(S.rounds).filter(r=>r.done).length},{merge:true}).catch(()=>{})}catch(e){}}
+let PINGP=null;
+function ping(){if(PINGP)return PINGP;try{const pl=S.players[prof().pid]||{};PINGP=fdb.collection('stats').doc(USER.uid).set({name:pl.name||USER.displayName||'',email:USER.email||'',last:Date.now(),created:Date.parse((USER.metadata||{}).creationTime)||null,rounds:Object.values(S.rounds).filter(r=>r.done).length},{merge:true}).catch(e=>console.error(e));PINGP.finally(()=>setTimeout(()=>PINGP=null,60000))}catch(e){PINGP=Promise.resolve()}return PINGP}
 function afterLoad(){S.oldData=oldLocal();if(!prof().pid&&!S.oldData)createProfile();if(S.view==='auth')S.view='home';render();setTimeout(ping,1500)}
 function migrate(){
   const o=S.oldData;if(!o)return;
@@ -696,7 +697,7 @@ function rmap(){
 /* ---------- ajustes ---------- */
 async function loadUsers(){
   const el=$('#adm');if(!el)return;
-  try{const q=await fdb.collection('stats').get();const us=q.docs.map(d=>d.data()).sort((a,b)=>(b.last||0)-(a.last||0));
+  try{await ping();const q=await fdb.collection('stats').get();const us=q.docs.map(d=>d.data()).sort((a,b)=>(b.last||0)-(a.last||0));
     const wk=Date.now()-7*864e5,act=us.filter(u=>(u.last||0)>wk).length,rd=us.reduce((a,u)=>a+(u.rounds||0),0);
     const ago=t=>{if(!t)return'';const d=Math.floor((Date.now()-t)/864e5);return d<=0?'hoy':d===1?'ayer':'hace '+d+' días'};
     if(!$('#adm'))return;
@@ -706,8 +707,8 @@ async function loadUsers(){
       <div><div class="big num" style="font-size:36px">${rd}</div><div class="mut">rondas</div></div></div>
       <details style="margin-top:10px"><summary style="cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:600">Ver la lista</summary>
       ${us.map(u=>`<div class="srow" style="padding:8px 0;border-top:1px solid var(--line)"><span><span class="st">${esc(u.name||'Sin nombre')}</span><span class="sd">${esc(u.email||'')}</span></span><span class="mut" style="text-align:right;font-size:13px">${ago(u.last)}<br>${u.rounds||0} ${u.rounds===1?"ronda":"rondas"}</span></div>`).join('')}</details>
-      <p class="mut" style="font-size:13px;margin:8px 0 0">Cuenta a quien ha abierto la app desde el 8/12/2026. La lista completa de cuentas está en Firebase → Authentication.</p>`}
-  catch(e){console.error(e);if($('#adm'))$('#adm').innerHTML='<span class="mut">No se pudo cargar la lista de usuarios.</span>'}
+      <p class="mut" style="font-size:13px;margin:8px 0 0">Cuenta a quien ha abierto la app desde el 8/12/2026. La lista completa de cuentas está en Firebase.</p><a class="full" href="https://console.firebase.google.com/project/mi-golf-9a01a/authentication/users" target="_blank" rel="noopener" style="display:flex;align-items:center;justify-content:center;min-height:44px;margin-top:10px;border-radius:12px;background:var(--line);color:inherit;font-weight:600;text-decoration:none">Abrir usuarios en Firebase</a>`}
+  catch(e){console.error(e);if($('#adm'))$('#adm').innerHTML='<span class="mut">No se pudo cargar la lista de usuarios.</span><a href="https://console.firebase.google.com/project/mi-golf-9a01a/authentication/users" target="_blank" rel="noopener" style="display:flex;align-items:center;justify-content:center;min-height:44px;margin-top:10px;border-radius:12px;background:var(--line);color:inherit;font-weight:600;text-decoration:none">Abrir usuarios en Firebase</a>'}
 }
 function settings(){
   const st=SET(),me=S.players[prof().pid]||{},cs=Object.entries(S.courses).sort((a,b)=>a[1].name.localeCompare(b[1].name));
@@ -778,7 +779,7 @@ document.querySelector('nav.tabs').onclick=e=>{const b=e.target.closest('button'
   }
 }
 init();
-const APPV='20261208233441';
+const APPV='20261208233806';
 async function checkUpdate(){try{const t=await (await fetch('./?nc='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const APPV='(\d+)'/);if(m&&m[1]!==APPV&&sessionStorage.getItem('golf_upd')!==m[1]){sessionStorage.setItem('golf_upd',m[1]);location.replace('./?v='+m[1])}}catch(e){}}
 checkUpdate();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkUpdate()});
 }

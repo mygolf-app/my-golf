@@ -911,13 +911,13 @@
    },
    {
     "name": "Amarillas",
-    "cr": null,
-    "slope": null
+    "cr": 71.2,
+    "slope": 142
    },
    {
     "name": "Azules",
-    "cr": 68.0,
-    "slope": 125
+    "cr": 67.2,
+    "slope": 127
    }
   ],
   "dist": {
@@ -1029,13 +1029,13 @@
   "tees": [
    {
     "name": "Blancas",
-    "cr": null,
-    "slope": null
+    "cr": 74.9,
+    "slope": 145
    },
    {
     "name": "Amarillas",
-    "cr": null,
-    "slope": null
+    "cr": 71.3,
+    "slope": 123
    }
   ],
   "dist": {
@@ -1132,8 +1132,8 @@
    },
    {
     "name": "Amarillas",
-    "cr": null,
-    "slope": null
+    "cr": 71.9,
+    "slope": 144
    },
    {
     "name": "Azules",

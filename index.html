@@ -165,7 +165,7 @@ let fdb=null,fauth=null,USER=null,UNSUB=[];
 let CAT={},PUB={},PRIV={},MYG={};
 const PEND={};
 const isAdmin=()=>!!(USER&&USER.emailVerified&&ADMINS.includes((USER.email||'').toLowerCase()));
-const mergeC=()=>{S.courses={...(Object.keys(PUB).length?{}:CAT),...PUB,...PRIV}};
+const mergeC=()=>{S.courses={...CAT,...PUB,...PRIV}};
 const udoc=(col,id)=>fdb.collection('users').doc(USER.uid).collection(col).doc(id);
 const enc=(col,d)=>{d=JSON.parse(JSON.stringify(d));if(col==='rounds'&&Array.isArray(d.track)){d.trackJ=JSON.stringify(d.track);delete d.track}return d};
 const dec=(col,d)=>{if(col==='rounds'&&typeof d.trackJ==='string'){try{d.track=JSON.parse(d.trackJ)}catch(e){d.track=[]}delete d.trackJ}return d};
@@ -305,8 +305,9 @@ function tot(r,p){
 }
 function chOf(hi,tee,parTot,nine){
   if(hi===''||hi==null||isNaN(hi))return 0;
-  const cr=nine?tee.cr/2:tee.cr,h=nine?hi/2:hi;
-  return Math.round(h*(tee.slope/113)+(cr-parTot));
+  const rated=tee.cr&&tee.slope,CR=rated?tee.cr:parTot*(nine?2:1),SL=rated?tee.slope:113;
+  const cr=nine?CR/2:CR,h=nine?hi/2:hi;
+  return Math.round(h*(SL/113)+(cr-parTot));
 }
 function diffs(){ // diferenciales de MIS rondas de 18 hoyos terminadas
   return Object.entries(S.rounds).filter(([,r])=>r.done&&r.range==='18'&&r.slope).map(([id,r])=>{const t=tot(r,r.players[0]);return{id,date:r.date,d:Math.round((113/r.slope)*(t.adj-r.cr)*10)/10,n:t.n}}).filter(x=>x.n>=14).sort((a,b)=>b.date.localeCompare(a.date)).slice(0,20);
@@ -384,7 +385,7 @@ function newround(){
   $('#pls').onclick=e=>{const r=e.target.closest('[data-rm]');if(r){pls.splice(+r.dataset.rm,1);drawP()}};
   $('#addp').onclick=()=>{pls.push({name:'',hi:''});drawP()};
   $('#chips').onclick=e=>{const b=e.target.closest('[data-add]');if(!b)return;const x=S.players[b.dataset.add];pls.push({name:x.name,hi:x.hi??'',pid:b.dataset.add});drawP()};
-  const tees=()=>{const c=S.courses[$('#c').value];$('#t').innerHTML=(c.tees||[]).map((t,i)=>`<option value="${i}"${t.name===SET().tee?' selected':''}>${esc(t.name)} · ${t.cr} / ${t.slope}</option>`).join('')};
+  const tees=()=>{const c=S.courses[$('#c').value];$('#t').innerHTML=(c.tees||[]).map((t,i)=>`<option value="${i}"${t.name===SET().tee?' selected':''}>${esc(t.name)}${t.cr&&t.slope?` · ${t.cr} / ${t.slope}`:' · sin valoración'}</option>`).join('')};
   tees();$('#c').onchange=tees;$('#rg').value=SET().holes==='9'?'front':'18';
   $('#start').onclick=()=>{
     const cid=$('#c').value,c=S.courses[cid],tee=c.tees[+$('#t').value]||{name:'',cr:72,slope:113},range=$('#rg').value,nine=range!=='18';
@@ -441,7 +442,7 @@ function cardTable(r){
 function history(){go('home')}
 function roundView(){
   const r=S.rounds[S.sel];if(!r){go('home');return}
-  head(r.course,`${fdate(r.date)} · Salida ${r.tee} (${r.cr} / ${r.slope})`);
+  head(r.course,`${fdate(r.date)} · Salida ${r.tee}${r.cr&&r.slope?` (${r.cr} / ${r.slope})`:''}`);
   app.innerHTML=`<button id="bk" style="margin-bottom:10px">← Volver</button>`+((r.track&&r.track.length>1)||(r.shots&&r.shots.length)?`<button class="pri full" id="vr" style="margin-bottom:10px">Ver recorrido en el mapa</button>`:'')+cardTable(r)+`<div class="card"><button id="reopen" class="full">Reabrir para corregir</button><button class="danger full" id="rm" style="margin-top:8px">Borrar ronda</button><div class="confirm row" id="cf"><span class="mut">¿Seguro? No se puede deshacer.</span><button class="danger" id="rm2">Sí, borrar</button></div></div>`;
   $('#bk').onclick=()=>go('home',{fold:{...S.fold,rounds:true}});const vr=$('#vr');if(vr)vr.onclick=()=>go('rmap',{sel:S.sel});
   $('#reopen').onclick=()=>{r.done=false;save('rounds',S.sel,r,true);LS.set('golf_active',S.sel);go('play',{hole:0,sub:'card'})};
@@ -453,7 +454,7 @@ function courses(){
   head('Campos','Dime en el chat dónde juegas y cargo el campo');
   app.innerHTML=`${cs.map(([id,c])=>`<div class="card"><div class="row sp"><h2 style="margin:0">${esc(c.name)}</h2>${id===hm?'<span class="mut">Tu campo</span>':`<button data-home="${esc(id)}">Marcar como mi campo</button>`}</div>
    <p class="mut" style="margin:6px 0">${esc(c.place||'')} · Par ${c.par.reduce((a,b)=>a+b,0)}</p>
-   <div class="scroll"><table><thead><tr><th class="l">Salida</th><th>Valor de campo</th><th>Slope</th></tr></thead><tbody>${(c.tees||[]).map(t=>`<tr><td class="l">${esc(t.name)}</td><td>${esc(t.cr)}</td><td>${esc(t.slope)}</td></tr>`).join('')}</tbody></table></div>
+   <div class="scroll"><table><thead><tr><th class="l">Salida</th><th>Valor de campo</th><th>Slope</th></tr></thead><tbody>${(c.tees||[]).map(t=>`<tr><td class="l">${esc(t.name)}</td><td>${esc(t.cr??'—')}</td><td>${esc(t.slope??'—')}</td></tr>`).join('')}</tbody></table></div>
    <details style="margin-top:10px"><summary style="cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:600">Ver tarjeta del campo</summary>${courseTable(c,(c.tees&&c.tees[0]&&c.tees[0].name)||'')}</details>
    <div class="row" style="margin-top:10px"><button data-edc="${esc(id)}">Editar campo</button><button class="danger" data-delc="${esc(id)}">Borrar campo</button></div></div>`).join('')}
    <div class="card"><h2>Añadir un campo</h2><p class="mut" style="margin-top:0">Lo más fácil: dime en el chat el nombre del campo y cargo su tarjeta. Si prefieres, puedes meterlo tú.</p><button class="grn full" id="nc">Añadir campo a mano</button></div>`;
@@ -691,7 +692,7 @@ document.querySelector('nav.tabs').onclick=e=>{const b=e.target.closest('button'
   }
 }
 init();
-const APPV='20261208225351';
+const APPV='20261208230651';
 async function checkUpdate(){try{const t=await (await fetch('./?nc='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const APPV='(\d+)'/);if(m&&m[1]!==APPV&&sessionStorage.getItem('golf_upd')!==m[1]){sessionStorage.setItem('golf_upd',m[1]);location.replace('./?v='+m[1])}}catch(e){}}
 checkUpdate();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkUpdate()});
 }

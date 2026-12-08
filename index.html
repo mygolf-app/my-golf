@@ -94,6 +94,15 @@ details.fold>summary{list-style:none;display:flex;justify-content:space-between;
 .seg{display:flex;background:var(--bg);border-radius:10px;padding:3px;gap:2px;flex:none}.seg button{min-height:36px;padding:0 12px;background:transparent;font-size:14px}.seg button.on{background:var(--card);box-shadow:0 0 0 1px var(--line)}
 .swi{appearance:none;-webkit-appearance:none;width:50px!important;min-height:30px!important;height:30px;border-radius:15px;background:var(--line);position:relative;flex:none;padding:0;border:0;cursor:pointer;transition:background .2s}.swi::after{content:'';position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:left .2s;box-shadow:0 1px 2px #0003}.swi:checked{background:var(--g2)}.swi:checked::after{left:23px}
 .shr{background:var(--g);color:#fff;border:0}.shr h2{color:#fff}.shr p{color:#cfe3d7}.slink{background:#ffffff1a;border-radius:10px;padding:10px 12px;font-weight:600;overflow-wrap:anywhere;color:var(--y)}.shr button:not(.pri){background:#ffffff26;color:#fff}
+.ig{position:fixed;inset:0;z-index:950;background:rgba(5,15,11,.72);display:flex;align-items:flex-end;justify-content:center;padding:12px 12px calc(12px + env(safe-area-inset-bottom))}
+.ig[hidden]{display:none}.ig .bx{background:var(--card);color:var(--ink);border-radius:24px;padding:20px 18px 16px;width:100%;max-width:520px;max-height:100%;overflow:auto;box-shadow:0 20px 50px #0008}
+.ig h2{margin:0 0 4px;font-size:22px}.ig .lead{margin:0 0 14px;color:var(--mut);font-size:15px}
+.ig .stp{display:flex;gap:12px;align-items:flex-start;padding:12px 0;border-top:1px solid var(--line)}
+.ig .n{flex:none;width:32px;height:32px;border-radius:50%;background:var(--g);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800}
+.ig .stp b{display:block;font-size:17px;margin-bottom:6px}.ig .stp span.t{font-size:15px;color:var(--mut)}
+.ig .mk{display:inline-flex;align-items:center;gap:8px;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:8px 12px;font-weight:600;font-size:15px;margin-top:4px}
+.ig .mk svg{flex:none}.ig .arr{text-align:center;font-size:34px;line-height:1;margin-top:6px;color:#fff;animation:igb 1.2s ease-in-out infinite}
+@keyframes igb{50%{transform:translateY(8px)}}@media (prefers-reduced-motion:reduce){.ig .arr{animation:none}}
 .inst{position:fixed;left:12px;right:12px;max-width:536px;margin:0 auto;z-index:900;background:var(--g);color:#fff;border-radius:18px;padding:14px 16px;box-shadow:0 10px 30px #0005;font-size:15px}.inst ol{margin:8px 0 0;padding-left:20px}.inst li{margin:4px 0}.inst p{margin:6px 0 10px;color:#cfe3d7}.inst b{color:#fff}.ix{position:absolute;top:6px;right:6px;background:transparent;color:#cfe3d7;width:40px;min-height:40px;padding:0;font-size:18px}.iarr{text-align:center;font-size:22px;color:var(--y);margin-top:4px}
 .list .item b{font:700 24px "Barlow Condensed",sans-serif;white-space:nowrap}
 </style>
@@ -155,6 +164,7 @@ td .m{display:inline-grid;place-items:center;width:30px;height:30px;font:700 18p
 <button data-v="settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.3 4.3c.4-1.8 3-1.8 3.4 0a1.7 1.7 0 0 0 2.6 1.1c1.5-.9 3.3.8 2.4 2.4a1.7 1.7 0 0 0 1 2.5c1.8.4 1.8 3 0 3.4a1.7 1.7 0 0 0-1 2.6c.9 1.5-.9 3.3-2.4 2.4a1.7 1.7 0 0 0-2.6 1c-.4 1.8-3 1.8-3.4 0a1.7 1.7 0 0 0-2.6-1c-1.5.9-3.3-.9-2.4-2.4a1.7 1.7 0 0 0-1-2.6c-1.8-.4-1.8-3 0-3.4a1.7 1.7 0 0 0 1-2.5c-.9-1.6.9-3.3 2.4-2.4a1.7 1.7 0 0 0 2.6-1.1z"/><circle cx="12" cy="12" r="3"/></svg>Ajustes</button>
 </div></nav>
 <div class="toast" id="toast"></div>
+<div class="ig" id="ig" hidden role="dialog" aria-modal="true" aria-labelledby="igt"><div><div class="bx" id="igb"></div><div class="arr" id="iga" aria-hidden="true">↓</div></div></div>
 <div class="inst" id="inst" hidden><button class="ix" id="ix" aria-label="Cerrar">✕</button><div id="itx"></div></div>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
@@ -720,7 +730,7 @@ function settings(){
    <h2>Comparte My Golf</h2>
    <p style="margin:0 0 10px">¿Juegas con amigos? Pásales la app: es gratis, cada uno tiene su cuenta y podéis apuntar vuestras rondas.</p>
    <div class="slink">${APPURL}</div>
-   <div class="grid2" style="margin-top:10px"><button class="pri" id="shr">Compartir</button><button id="cpy">Copiar enlace</button></div><details style="margin-top:10px"><summary style="cursor:pointer;min-height:44px;display:flex;align-items:center;justify-content:center;font-weight:600">Enseñar código QR</summary>
+   <div class="grid2" style="margin-top:10px"><button class="pri" id="shr">Compartir</button><button id="cpy">Copiar enlace</button></div><button class="full" id="hwi" style="margin-top:8px">Cómo ponerla en la pantalla de inicio</button><details style="margin-top:10px"><summary style="cursor:pointer;min-height:44px;display:flex;align-items:center;justify-content:center;font-weight:600">Enseñar código QR</summary>
    <div style="text-align:center;padding:6px 0 2px"><div style="display:inline-block;background:#fff;padding:12px;border-radius:16px;line-height:0"><svg width="200" height="200" role="img" aria-label="Código QR de My Golf" shape-rendering="crispEdges" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 33 33" class="segno"><path fill="#fff" d="M0 0h33v33h-33z"/><path class="qrline" stroke="#0d3b2e" d="M2 2.5h7m2 0h1m1 0h2m1 0h1m1 0h4m2 0h7m-29 1h1m5 0h1m1 0h1m1 0h2m1 0h1m1 0h1m1 0h1m1 0h1m2 0h1m5 0h1m-29 1h1m1 0h3m1 0h1m2 0h1m1 0h1m2 0h2m2 0h1m3 0h1m1 0h3m1 0h1m-29 1h1m1 0h3m1 0h1m2 0h1m1 0h3m1 0h1m2 0h3m1 0h1m1 0h3m1 0h1m-29 1h1m1 0h3m1 0h1m1 0h4m1 0h3m3 0h1m2 0h1m1 0h3m1 0h1m-29 1h1m5 0h1m2 0h2m3 0h2m1 0h4m1 0h1m5 0h1m-29 1h7m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h7m-18 1h2m2 0h5m-20 1h1m1 0h1m1 0h1m1 0h1m2 0h1m2 0h1m2 0h3m1 0h2m3 0h1m2 0h1m-27 1h1m3 0h1m1 0h1m2 0h1m2 0h1m2 0h2m2 0h3m2 0h1m2 0h1m-29 1h1m1 0h2m1 0h5m1 0h2m1 0h1m2 0h2m2 0h1m1 0h1m2 0h3m-29 1h2m2 0h1m4 0h6m1 0h2m2 0h2m2 0h1m2 0h1m-27 1h2m1 0h6m1 0h2m1 0h5m1 0h3m2 0h1m1 0h2m-28 1h3m1 0h1m2 0h1m3 0h1m1 0h1m1 0h1m3 0h3m2 0h1m2 0h1m-29 1h2m3 0h3m2 0h1m2 0h1m3 0h1m2 0h4m1 0h1m1 0h2m-28 1h2m1 0h1m2 0h2m1 0h3m3 0h2m2 0h3m2 0h1m1 0h1m-26 1h1m2 0h2m1 0h2m2 0h1m3 0h2m1 0h2m1 0h1m2 0h1m1 0h2m-28 1h1m2 0h2m2 0h6m2 0h1m4 0h2m2 0h2m1 0h1m-29 1h1m3 0h5m1 0h1m1 0h1m1 0h1m3 0h1m1 0h2m1 0h2m2 0h2m-28 1h2m2 0h1m3 0h1m1 0h1m1 0h7m3 0h3m1 0h1m-28 1h1m5 0h1m1 0h2m4 0h4m2 0h5m-17 1h1m1 0h2m2 0h1m5 0h1m3 0h1m1 0h3m-29 1h7m6 0h1m3 0h1m1 0h2m1 0h1m1 0h2m1 0h2m-29 1h1m5 0h1m3 0h1m1 0h1m2 0h1m1 0h2m1 0h1m3 0h2m1 0h1m-28 1h1m1 0h3m1 0h1m1 0h3m1 0h1m2 0h1m1 0h2m1 0h5m2 0h2m-29 1h1m1 0h3m1 0h1m2 0h1m3 0h1m2 0h1m2 0h1m4 0h1m1 0h3m-29 1h1m1 0h3m1 0h1m1 0h1m1 0h3m1 0h1m2 0h1m2 0h1m2 0h3m2 0h1m-29 1h1m5 0h1m3 0h1m1 0h1m1 0h5m1 0h2m5 0h1m-28 1h7m1 0h1m2 0h1m2 0h4m1 0h5m3 0h2"/></svg>
 </div>
    <p class="mut" style="margin:10px 0 0;font-size:14px">Que lo escaneen con la cámara del iPhone: se abre My Golf en Safari. Desde ahí, botón de compartir → "Añadir a pantalla de inicio".</p></div></details></div>
@@ -745,8 +755,9 @@ function settings(){
    <button class="danger full" id="sdel">Borrar mi cuenta y todos mis datos</button></div>
   <p class="mut" style="text-align:center;font-size:13px">My Golf · versión ${APPV.slice(6,8)}/${APPV.slice(4,6)}/${APPV.slice(0,4)} ${APPV.slice(8,10)}:${APPV.slice(10,12)}</p>`;
   if(isAdmin())loadUsers();
-  $('#shr').onclick=async()=>{const d={title:'My Golf',text:'Te paso My Golf, una app para apuntar tus rondas de golf. Ábrela en Safari y añádela a la pantalla de inicio:',url:APPURL};
+  $('#shr').onclick=async()=>{const d={title:'My Golf',text:'Te paso My Golf, una app gratis para apuntar tus rondas de golf y llevar tu hándicap.\n\nCómo instalarla en el iPhone:\n1. Abre el enlace en Safari.\n2. Toca Compartir (o ⋯ y luego Compartir).\n3. Toca «Añadir a pantalla de inicio» y luego «Añadir».\n\n',url:APPURL};
     if(navigator.share){try{await navigator.share(d)}catch(e){}}else $('#cpy').click()};
+  $('#hwi').onclick=()=>window.installGuide();
   $('#cpy').onclick=async()=>{try{await navigator.clipboard.writeText(APPURL);toast('Enlace copiado')}catch(e){toast(APPURL)}};
   $('#snm').onchange=e=>{const n=e.target.value.trim();if(!n)return;const pid=prof().pid;if(pid)save('players',pid,{...S.players[pid],name:n},true);try{USER.updateProfile({displayName:n})}catch(_){}toast('Nombre guardado')};
   $('#spw').onclick=async()=>{try{await fauth.sendPasswordResetEmail(USER.email);toast('Te hemos mandado un correo a '+USER.email)}catch(x){toast(aerr(x))}};
@@ -760,6 +771,32 @@ function settings(){
 document.querySelector('nav.tabs').onclick=e=>{const b=e.target.closest('button');if(!b)return;const v=b.dataset.v;go(v==='play'&&!activeId()?'newround':v,{sub:'hole'})};
 
 /* ---------- instalar la app ---------- */
+window.installGuide=function(){
+  const ua=navigator.userAgent,ios=/iPhone|iPad|iPod/.test(ua)||(/Macintosh/.test(ua)&&navigator.maxTouchPoints>1),inApp=/CriOS|FxiOS|EdgiOS|GSA|Instagram|FBAN|FBAV|WhatsApp/.test(ua);
+  const sv=+((ua.match(/Version\/(\d+)/)||[])[1]||0),newSafari=sv>=26;
+  const ic={
+    share:'<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#1d7cf2" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M8 7l4-4 4 4"/><path d="M6 11H5a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1h-1"/></svg>',
+    dots:'<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><circle cx="5" cy="12" r="2" fill="#1d7cf2"/><circle cx="12" cy="12" r="2" fill="#1d7cf2"/><circle cx="19" cy="12" r="2" fill="#1d7cf2"/></svg>',
+    add:'<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M12 8v8M8 12h8"/></svg>'};
+  const st=(n,t,d,mk)=>`<div class="stp"><div class="n">${n}</div><div><b>${t}</b>${d?`<span class="t">${d}</span>`:''}${mk?`<div>${mk}</div>`:''}</div></div>`;
+  const mk=(i,t)=>`<span class="mk">${i}${t}</span>`;
+  let body;
+  if(!ios){body=`<h2 id="igt">Instala My Golf</h2><p class="lead">En Android, abre el menú del navegador (⋮) y toca <b>Instalar aplicación</b> o <b>Añadir a pantalla de inicio</b>.</p>`}
+  else if(inApp){body=`<h2 id="igt">Primero, ábrela en Safari</h2><p class="lead">Estás dentro de otra app (WhatsApp, Instagram…). Desde aquí no se puede instalar.</p>
+    ${st(1,'Toca el botón de los tres puntos o el de compartir','Suele estar arriba a la derecha o abajo.',mk(ic.dots,'Más opciones'))}
+    ${st(2,'Elige «Abrir en Safari»','Si no aparece, toca «Copiar enlace» aquí abajo y pégalo en Safari.')}
+    <button class="full" id="igc" style="margin-top:6px">Copiar enlace</button>`}
+  else body=`<h2 id="igt">Ponla en tu pantalla de inicio</h2><p class="lead">Así se abre a pantalla completa, como una app normal. Son ${newSafari?4:3} toques.</p>
+    ${newSafari?st(1,'Toca el botón ⋯ de abajo a la derecha','Está en la barra de Safari, junto a la dirección.',mk(ic.dots,'Más'))+st(2,'Toca «Compartir»','',mk(ic.share,'Compartir')):st(1,'Toca el botón Compartir','Es el cuadrado con la flecha, en la barra de abajo de Safari.',mk(ic.share,'Compartir'))}
+    ${st(newSafari?3:2,'Toca «Añadir a pantalla de inicio»','Si no lo ves, desliza la lista hacia arriba.'+(newSafari?' Deja activado «Abrir como app web».':''),mk(ic.add,'Añadir a pantalla de inicio'))}
+    ${st(newSafari?4:3,'Toca «Añadir» arriba a la derecha','Listo: ya tienes el icono de My Golf en tu iPhone. Ábrela siempre desde ahí.')}`;
+  $('#igb').innerHTML=body+`<div class="grid2" style="margin-top:12px"><button id="igl">Ahora no</button><button class="pri" id="igk">Entendido</button></div>`;
+  $('#iga').style.display=ios&&!inApp?'':'none';
+  const g=$('#ig');g.hidden=false;
+  const close=()=>{g.hidden=true;try{localStorage.setItem('golf_guide','1')}catch(e){}};
+  $('#igk').onclick=close;$('#igl').onclick=close;g.onclick=e=>{if(e.target===g)close()};
+  const c=$('#igc');if(c)c.onclick=async()=>{try{await navigator.clipboard.writeText(APPURL);toast('Enlace copiado: pégalo en Safari')}catch(_){toast(APPURL)}};
+};
 {
   const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
   const ua=navigator.userAgent,ios=/iPhone|iPad|iPod/.test(ua)||(/Macintosh/.test(ua)&&navigator.maxTouchPoints>1),iosSafari=ios&&!/CriOS|FxiOS|EdgiOS|GSA|Instagram|FBAN|FBAV|WhatsApp/.test(ua);
@@ -770,19 +807,24 @@ document.querySelector('nav.tabs').onclick=e=>{const b=e.target.closest('button'
   $('#ix').onclick=()=>{box.hidden=true;try{sessionStorage.setItem('golf_inst','no')}catch(e){}};
   const shareIc='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-4px"><path d="M12 3v12M8 7l4-4 4 4"/><path d="M6 11H5a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1h-1"/></svg>';
   if(!standalone){
-    if(iosSafari)show(`<b>Instala My Golf en tu iPhone</b><ol><li>Toca ${shareIc} <b>Compartir</b> (si no lo ves, toca primero <b>⋯</b> abajo)</li><li>Elige <b>Añadir a pantalla de inicio</b></li><li>Toca <b>Añadir</b></li></ol><div class="iarr">↓</div>`);
-    else if(ios)show(`<b>Instala My Golf</b><p>Abre este enlace en <b>Safari</b> para poder añadir la app a tu pantalla de inicio.</p><button class="pri full" id="icp">Copiar enlace</button>`);
+    if(iosSafari){
+      const seen=(()=>{try{return localStorage.getItem('golf_guide')==='1'}catch(e){return false}})();
+      if(!seen)setTimeout(()=>window.installGuide&&window.installGuide(),600);
+      else show(`<b>Instala My Golf en tu iPhone</b><p>Tenla en tu pantalla de inicio como una app más.</p><button class="pri full" id="igo">Ver cómo, paso a paso</button>`);
+    }
+    else if(ios){const seen=(()=>{try{return localStorage.getItem('golf_guide')==='1'}catch(e){return false}})();if(!seen)setTimeout(()=>window.installGuide(),600);else show(`<b>Instala My Golf</b><p>Abre este enlace en <b>Safari</b> para poder añadir la app a tu pantalla de inicio.</p><button class="pri full" id="icp">Copiar enlace</button>`)}
     addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferred=e;show(`<b>Instala My Golf</b><p>Tenla como una app más en tu móvil, con un toque.</p><button class="pri full" id="ibt">Instalar My Golf</button>`)});
     addEventListener('appinstalled',()=>{box.hidden=true});
     box.addEventListener('click',async e=>{
       if(e.target.id==='ibt'&&deferred){deferred.prompt();const r=await deferred.userChoice;deferred=null;if(r.outcome==='accepted')box.hidden=true}
+      if(e.target.id==='igo'){box.hidden=true;window.installGuide()}
       if(e.target.id==='icp'){try{await navigator.clipboard.writeText(location.href.split('?')[0]);toast('Enlace copiado: pégalo en Safari')}catch(_){toast(location.href.split('?')[0])}}
     });
     new MutationObserver(place).observe(document.querySelector('nav.tabs'),{attributes:true,attributeFilter:['style']});
   }
 }
 init();
-const APPV='20261208234451';
+const APPV='20261208234612';
 async function checkUpdate(){try{const t=await (await fetch('./?nc='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const APPV='(\d+)'/);if(m&&m[1]!==APPV&&sessionStorage.getItem('golf_upd')!==m[1]){sessionStorage.setItem('golf_upd',m[1]);location.replace('./?v='+m[1])}}catch(e){}}
 checkUpdate();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkUpdate()});
 }

@@ -165,7 +165,8 @@ let fdb=null,fauth=null,USER=null,UNSUB=[];
 let CAT={},PUB={},PRIV={},MYG={};
 const PEND={};
 const isAdmin=()=>!!(USER&&USER.emailVerified&&ADMINS.includes((USER.email||'').toLowerCase()));
-const mergeC=()=>{S.courses={...CAT,...PUB,...PRIV}};
+const noAz=o=>Object.fromEntries(Object.entries(o||{}).map(([k,c])=>[k,{...c,tees:(c.tees||[]).filter(t=>t.name!=='Azules')}]));
+const mergeC=()=>{S.courses=noAz({...CAT,...PUB,...PRIV})};
 const udoc=(col,id)=>fdb.collection('users').doc(USER.uid).collection(col).doc(id);
 const enc=(col,d)=>{d=JSON.parse(JSON.stringify(d));if(col==='rounds'&&Array.isArray(d.track)){d.trackJ=JSON.stringify(d.track);delete d.track}return d};
 const dec=(col,d)=>{if(col==='rounds'&&typeof d.trackJ==='string'){try{d.track=JSON.parse(d.trackJ)}catch(e){d.track=[]}delete d.trackJ}return d};
@@ -693,7 +694,7 @@ document.querySelector('nav.tabs').onclick=e=>{const b=e.target.closest('button'
   }
 }
 init();
-const APPV='20261208231944';
+const APPV='20261208232128';
 async function checkUpdate(){try{const t=await (await fetch('./?nc='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const APPV='(\d+)'/);if(m&&m[1]!==APPV&&sessionStorage.getItem('golf_upd')!==m[1]){sessionStorage.setItem('golf_upd',m[1]);location.replace('./?v='+m[1])}}catch(e){}}
 checkUpdate();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkUpdate()});
 }

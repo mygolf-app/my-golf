@@ -453,7 +453,7 @@ function cardTable(r){
    </tbody></table></div>`;
 }
 function history(){go('home')}
-function scoreCard(r,p,first){
+function scoreCard(r,p,first,share){
   const t=tot(r,p),idx=holesOf(r);
   const blk=(hs,lab)=>{if(!hs.length)return'';const par=hs.reduce((a,h)=>a+r.par[h],0),pl=hs.filter(h=>p.strokes[h]!=null);
     return `<div class="gr"><div class="lb">HOYO</div>${hs.map(h=>`<div class="hn">${h+1}</div>`).join('')}<div class="lb" style="text-align:center">${lab}</div>
@@ -462,12 +462,54 @@ function scoreCard(r,p,first){
   const out=idx.filter(h=>h<9),inn=idx.filter(h=>h>=9),dw=['DOM','LUN','MAR','MIÉ','JUE','VIE','SÁB'],ms=['ENE','FEB','MAR','ABR','MAY','JUN','JUL','AGO','SEP','OCT','NOV','DIC'],d=new Date((r.date||today())+'T12:00');
   return `<div class="rc">${first?`<h3>${esc(r.course)} (${idx.length})</h3><div class="dt">${dw[d.getDay()]} · ${d.getDate()} ${ms[d.getMonth()]} ${d.getFullYear()} · ${esc(r.tee||'')}</div>`:''}
    ${r.players.length>1||!first?`<div class="who">${esc(p.name)}</div>`:''}${blk(out,'IDA')}${blk(inn,'VUELTA')}
-   <div class="ft"><span class="lb">TOTAL</span><span class="big">${t.n?t.g:'–'}</span>${t.n?`<span class="pill">${t.vs>0?'+':''}${t.vs===0?'E':t.vs}</span>`:''}<span class="pts">${t.pts} pts<small>Neto ${t.net} · recibe ${p.ch||0}</small></span></div></div>`;
+   <div class="ft"><span class="lb">TOTAL</span><span class="big">${t.n?t.g:'–'}</span>${t.n?`<span class="pill">${t.vs>0?'+':''}${t.vs===0?'E':t.vs}</span>`:''}<span class="pts">${t.pts} pts<small>Neto ${t.net} · recibe ${p.ch||0}</small></span></div></div>${share?`<button class="full" data-share="${share-1}" style="margin:-4px 0 14px">Compartir tarjeta${r.players.length>1?' de '+esc(p.name):''}</button>`:''}`;
+}
+function cardImg(r,p){
+  const t=tot(r,p),idx=holesOf(r),out=idx.filter(h=>h<9),inn=idx.filter(h=>h>=9),blocks=[[out,'IDA'],[inn,'VUELTA']].filter(b=>b[0].length);
+  const W=1080,P=64,LW=130,TW=160,CW=(W-2*P-LW-TW)/9,BH=270,H=300+blocks.length*BH+210+(r.players.length>1?50:0);
+  const c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');
+  const g=x.createLinearGradient(0,0,W,H);g.addColorStop(0,'#0d3b2e');g.addColorStop(1,'#1a5a44');x.fillStyle=g;x.beginPath();x.roundRect(0,0,W,H,56);x.fill();
+  const F=(w,sz,f)=>x.font=`${w} ${sz}px ${f||'Barlow'},system-ui,sans-serif`;
+  const T=(s,X,Y,al,col)=>{x.textAlign=al||'left';x.fillStyle=col||'#fff';x.fillText(s,X,Y)};
+  x.textBaseline='middle';
+  F(700,52);let name=r.course+` (${idx.length})`;while(x.measureText(name).width>W-2*P&&name.length>8)name=name.slice(0,-2);if(name!==r.course+` (${idx.length})`)name=name.slice(0,-1)+'…';T(name,P,110);
+  const dw=['DOM','LUN','MAR','MIÉ','JUE','VIE','SÁB'],ms=['ENE','FEB','MAR','ABR','MAY','JUN','JUL','AGO','SEP','OCT','NOV','DIC'],d=new Date((r.date||today())+'T12:00');
+  F(700,32);T(`${dw[d.getDay()]} · ${d.getDate()} ${ms[d.getMonth()]} ${d.getFullYear()}${r.tee?' · '+r.tee.toUpperCase():''}`,P,168,'left','rgba(255,255,255,.6)');
+  F(700,30);T('MY GOLF',W-P,110,'right','#f4c430');
+  let y=240;if(r.players.length>1){F(700,36);T(p.name,P,y,'left','#f4c430');y+=50}
+  const cx=i=>P+LW+CW*i+CW/2,tx=W-P-TW/2;
+  for(const[hs,lab]of blocks){
+    const par=hs.reduce((a,h)=>a+r.par[h],0),pl=hs.filter(h=>p.strokes[h]!=null);
+    F(800,30);T('HOYO',P,y+20,'left','rgba(255,255,255,.75)');T('PAR',P,y+85,'left','rgba(255,255,255,.75)');F(800,26);T(lab,tx,y+20,'center','rgba(255,255,255,.75)');F(800,30);
+    hs.forEach((h,i)=>{F(800,36);T(String(h+1),cx(i),y+20);F(600,34);T(String(r.par[h]),cx(i),y+85,'center','rgba(255,255,255,.6)');
+      const v=p.strokes[h],k=cls(v,r.par[h]),Y=y+170,X=cx(i),S=62;
+      if(k==='bog'||k==='dbl'){x.strokeStyle='#fff';x.lineWidth=4;x.beginPath();x.roundRect(X-S/2,Y-S/2,S,S,12);x.stroke()}
+      if(k==='bir'||k==='eag'){x.strokeStyle='#f4c430';x.lineWidth=k==='eag'?7:4;x.beginPath();x.arc(X,Y,S/2,0,7);x.stroke()}
+      F(800,40);T(v==null?'–':String(v),X,Y+2,'center',k==='bir'||k==='eag'?'#f4c430':'#fff')});
+    F(600,34);T(String(par),tx,y+85,'center','rgba(255,255,255,.6)');F(700,58,'"Barlow Condensed"');T(pl.length?String(pl.reduce((a,h)=>a+p.strokes[h],0)):'–',tx,y+172);
+    y+=BH}
+  x.fillStyle='rgba(255,255,255,.25)';x.fillRect(P,y-20,W-2*P,2);y+=90;
+  F(800,34);T('TOTAL',P,y,'left','rgba(255,255,255,.8)');F(700,130,'"Barlow Condensed"');const tg=t.n?String(t.g):'–';T(tg,P+150,y+6);
+  let px=P+150+x.measureText(tg).width+30;
+  if(t.n){const lab=t.vs===0?'E':(t.vs>0?'+':'')+t.vs;F(800,50);const pw=x.measureText(lab).width+56;x.fillStyle='#fff';x.beginPath();x.roundRect(px,y-38,pw,76,38);x.fill();T(lab,px+pw/2,y+2,'center','#0d3b2e')}
+  F(800,48);T(t.pts+' pts',W-P,y-14,'right');F(600,28);T(`Neto ${t.net} · recibe ${p.ch||0}`,W-P,y+34,'right','rgba(255,255,255,.7)');
+  return c;
+}
+function prepShare(r){
+  document.querySelectorAll('[data-share]').forEach(b=>{const i=+b.dataset.share,p=r.players[i];
+    const mk=()=>new Promise(res=>cardImg(r,p).toBlob(res,'image/png'));
+    let blob=null;(document.fonts?document.fonts.ready:Promise.resolve()).then(mk).then(x=>blob=x);
+    b.onclick=async()=>{if(!blob)blob=await mk();
+      const fn=(`${r.course} ${r.date||''} ${p.name}`).normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^\w -]/g,'').trim().replace(/\s+/g,'-')+'.png';
+      const f=new File([blob],fn,{type:'image/png'});
+      if(navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f]})}catch(e){}return}
+      const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=fn;document.body.appendChild(a);a.click();a.remove();toast('Imagen descargada')}});
 }
 function roundView(){
   const r=S.rounds[S.sel];if(!r){go('home');return}
   head(r.course,`${fdate(r.date)} · Salida ${r.tee}${r.cr&&r.slope?` (${r.cr} / ${r.slope})`:''}`);
-  app.innerHTML=`<button id="bk" style="margin-bottom:10px">← Volver</button>`+((r.track&&r.track.length>1)||(r.shots&&r.shots.length)?`<button class="pri full" id="vr" style="margin-bottom:10px">Ver recorrido en el mapa</button>`:'')+r.players.map((p,i)=>scoreCard(r,p,i===0)).join('')+`<div class="card"><button id="reopen" class="full">Reabrir para corregir</button><button class="danger full" id="rm" style="margin-top:8px">Borrar ronda</button><div class="confirm row" id="cf"><span class="mut">¿Seguro? No se puede deshacer.</span><button class="danger" id="rm2">Sí, borrar</button></div></div>`;
+  app.innerHTML=`<button id="bk" style="margin-bottom:10px">← Volver</button>`+((r.track&&r.track.length>1)||(r.shots&&r.shots.length)?`<button class="pri full" id="vr" style="margin-bottom:10px">Ver recorrido en el mapa</button>`:'')+r.players.map((p,i)=>scoreCard(r,p,i===0,i+1)).join('')+`<div class="card"><button id="reopen" class="full">Reabrir para corregir</button><button class="danger full" id="rm" style="margin-top:8px">Borrar ronda</button><div class="confirm row" id="cf"><span class="mut">¿Seguro? No se puede deshacer.</span><button class="danger" id="rm2">Sí, borrar</button></div></div>`;
+  prepShare(r);
   $('#bk').onclick=()=>go('home',{fold:{...S.fold,rounds:true}});const vr=$('#vr');if(vr)vr.onclick=()=>go('rmap',{sel:S.sel});
   $('#reopen').onclick=()=>{r.done=false;save('rounds',S.sel,r,true);LS.set('golf_active',S.sel);go('play',{hole:0,sub:'card'})};
   $('#rm').onclick=()=>$('#cf').classList.add('show');
@@ -717,7 +759,7 @@ document.querySelector('nav.tabs').onclick=e=>{const b=e.target.closest('button'
   }
 }
 init();
-const APPV='20261208232529';
+const APPV='20261208232736';
 async function checkUpdate(){try{const t=await (await fetch('./?nc='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const APPV='(\d+)'/);if(m&&m[1]!==APPV&&sessionStorage.getItem('golf_upd')!==m[1]){sessionStorage.setItem('golf_upd',m[1]);location.replace('./?v='+m[1])}}catch(e){}}
 checkUpdate();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkUpdate()});
 }

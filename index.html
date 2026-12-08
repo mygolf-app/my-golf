@@ -720,7 +720,10 @@ function settings(){
    <h2>Comparte My Golf</h2>
    <p style="margin:0 0 10px">¿Juegas con amigos? Pásales la app: es gratis, cada uno tiene su cuenta y podéis apuntar vuestras rondas.</p>
    <div class="slink">${APPURL}</div>
-   <div class="grid2" style="margin-top:10px"><button class="pri" id="shr">Compartir</button><button id="cpy">Copiar enlace</button></div></div>
+   <div class="grid2" style="margin-top:10px"><button class="pri" id="shr">Compartir</button><button id="cpy">Copiar enlace</button></div><details style="margin-top:10px"><summary style="cursor:pointer;min-height:44px;display:flex;align-items:center;justify-content:center;font-weight:600">Enseñar código QR</summary>
+   <div style="text-align:center;padding:6px 0 2px"><div style="display:inline-block;background:#fff;padding:12px;border-radius:16px;line-height:0"><svg width="200" height="200" role="img" aria-label="Código QR de My Golf" shape-rendering="crispEdges" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 33 33" class="segno"><path fill="#fff" d="M0 0h33v33h-33z"/><path class="qrline" stroke="#0d3b2e" d="M2 2.5h7m2 0h1m1 0h2m1 0h1m1 0h4m2 0h7m-29 1h1m5 0h1m1 0h1m1 0h2m1 0h1m1 0h1m1 0h1m1 0h1m2 0h1m5 0h1m-29 1h1m1 0h3m1 0h1m2 0h1m1 0h1m2 0h2m2 0h1m3 0h1m1 0h3m1 0h1m-29 1h1m1 0h3m1 0h1m2 0h1m1 0h3m1 0h1m2 0h3m1 0h1m1 0h3m1 0h1m-29 1h1m1 0h3m1 0h1m1 0h4m1 0h3m3 0h1m2 0h1m1 0h3m1 0h1m-29 1h1m5 0h1m2 0h2m3 0h2m1 0h4m1 0h1m5 0h1m-29 1h7m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h7m-18 1h2m2 0h5m-20 1h1m1 0h1m1 0h1m1 0h1m2 0h1m2 0h1m2 0h3m1 0h2m3 0h1m2 0h1m-27 1h1m3 0h1m1 0h1m2 0h1m2 0h1m2 0h2m2 0h3m2 0h1m2 0h1m-29 1h1m1 0h2m1 0h5m1 0h2m1 0h1m2 0h2m2 0h1m1 0h1m2 0h3m-29 1h2m2 0h1m4 0h6m1 0h2m2 0h2m2 0h1m2 0h1m-27 1h2m1 0h6m1 0h2m1 0h5m1 0h3m2 0h1m1 0h2m-28 1h3m1 0h1m2 0h1m3 0h1m1 0h1m1 0h1m3 0h3m2 0h1m2 0h1m-29 1h2m3 0h3m2 0h1m2 0h1m3 0h1m2 0h4m1 0h1m1 0h2m-28 1h2m1 0h1m2 0h2m1 0h3m3 0h2m2 0h3m2 0h1m1 0h1m-26 1h1m2 0h2m1 0h2m2 0h1m3 0h2m1 0h2m1 0h1m2 0h1m1 0h2m-28 1h1m2 0h2m2 0h6m2 0h1m4 0h2m2 0h2m1 0h1m-29 1h1m3 0h5m1 0h1m1 0h1m1 0h1m3 0h1m1 0h2m1 0h2m2 0h2m-28 1h2m2 0h1m3 0h1m1 0h1m1 0h7m3 0h3m1 0h1m-28 1h1m5 0h1m1 0h2m4 0h4m2 0h5m-17 1h1m1 0h2m2 0h1m5 0h1m3 0h1m1 0h3m-29 1h7m6 0h1m3 0h1m1 0h2m1 0h1m1 0h2m1 0h2m-29 1h1m5 0h1m3 0h1m1 0h1m2 0h1m1 0h2m1 0h1m3 0h2m1 0h1m-28 1h1m1 0h3m1 0h1m1 0h3m1 0h1m2 0h1m1 0h2m1 0h5m2 0h2m-29 1h1m1 0h3m1 0h1m2 0h1m3 0h1m2 0h1m2 0h1m4 0h1m1 0h3m-29 1h1m1 0h3m1 0h1m1 0h1m1 0h3m1 0h1m2 0h1m2 0h1m2 0h3m2 0h1m-29 1h1m5 0h1m3 0h1m1 0h1m1 0h5m1 0h2m5 0h1m-28 1h7m1 0h1m2 0h1m2 0h4m1 0h5m3 0h2"/></svg>
+</div>
+   <p class="mut" style="margin:10px 0 0;font-size:14px">Que lo escaneen con la cámara del iPhone: se abre My Golf en Safari. Desde ahí, botón de compartir → "Añadir a pantalla de inicio".</p></div></details></div>
   <div class="sh">Cuenta</div><div class="card sg">
    <label class="srow"><span class="st">Nombre</span><input id="snm" value="${esc(me.name||'')}" style="max-width:60%;text-align:right"></label>
    <div class="srow"><span class="st">Correo</span><span class="mut">${esc(USER.email||'')}${isAdmin()?' · Administrador':''}</span></div>
@@ -779,7 +782,7 @@ document.querySelector('nav.tabs').onclick=e=>{const b=e.target.closest('button'
   }
 }
 init();
-const APPV='20261208233806';
+const APPV='20261208234451';
 async function checkUpdate(){try{const t=await (await fetch('./?nc='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const APPV='(\d+)'/);if(m&&m[1]!==APPV&&sessionStorage.getItem('golf_upd')!==m[1]){sessionStorage.setItem('golf_upd',m[1]);location.replace('./?v='+m[1])}}catch(e){}}
 checkUpdate();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkUpdate()});
 }

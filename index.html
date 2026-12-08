@@ -94,6 +94,7 @@ details.fold>summary{list-style:none;display:flex;justify-content:space-between;
 .seg{display:flex;background:var(--bg);border-radius:10px;padding:3px;gap:2px;flex:none}.seg button{min-height:36px;padding:0 12px;background:transparent;font-size:14px}.seg button.on{background:var(--card);box-shadow:0 0 0 1px var(--line)}
 .swi{appearance:none;-webkit-appearance:none;width:50px!important;min-height:30px!important;height:30px;border-radius:15px;background:var(--line);position:relative;flex:none;padding:0;border:0;cursor:pointer;transition:background .2s}.swi::after{content:'';position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:left .2s;box-shadow:0 1px 2px #0003}.swi:checked{background:var(--g2)}.swi:checked::after{left:23px}
 .shr{background:var(--g);color:#fff;border:0}.shr h2{color:#fff}.shr p{color:#cfe3d7}.slink{background:#ffffff1a;border-radius:10px;padding:10px 12px;font-weight:600;overflow-wrap:anywhere;color:var(--y)}.shr button:not(.pri){background:#ffffff26;color:#fff}
+.inst{position:fixed;left:12px;right:12px;max-width:536px;margin:0 auto;z-index:900;background:var(--g);color:#fff;border-radius:18px;padding:14px 16px;box-shadow:0 10px 30px #0005;font-size:15px}.inst ol{margin:8px 0 0;padding-left:20px}.inst li{margin:4px 0}.inst p{margin:6px 0 10px;color:#cfe3d7}.inst b{color:#fff}.ix{position:absolute;top:6px;right:6px;background:transparent;color:#cfe3d7;width:40px;min-height:40px;padding:0;font-size:18px}.iarr{text-align:center;font-size:22px;color:var(--y);margin-top:4px}
 .list .item b{font:700 24px "Barlow Condensed",sans-serif;white-space:nowrap}
 </style>
 <style>
@@ -142,6 +143,7 @@ td .m{display:inline-grid;place-items:center;width:30px;height:30px;font:700 18p
 <button data-v="settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.3 4.3c.4-1.8 3-1.8 3.4 0a1.7 1.7 0 0 0 2.6 1.1c1.5-.9 3.3.8 2.4 2.4a1.7 1.7 0 0 0 1 2.5c1.8.4 1.8 3 0 3.4a1.7 1.7 0 0 0-1 2.6c.9 1.5-.9 3.3-2.4 2.4a1.7 1.7 0 0 0-2.6 1c-.4 1.8-3 1.8-3.4 0a1.7 1.7 0 0 0-2.6-1c-1.5.9-3.3-.9-2.4-2.4a1.7 1.7 0 0 0-1-2.6c-1.8-.4-1.8-3 0-3.4a1.7 1.7 0 0 0 1-2.5c-.9-1.6.9-3.3 2.4-2.4a1.7 1.7 0 0 0 2.6-1.1z"/><circle cx="12" cy="12" r="3"/></svg>Ajustes</button>
 </div></nav>
 <div class="toast" id="toast"></div>
+<div class="inst" id="inst" hidden><button class="ix" id="ix" aria-label="Cerrar">✕</button><div id="itx"></div></div>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
@@ -665,8 +667,31 @@ function settings(){
   $('#sdel').onclick=()=>{const b=$('#sdel');if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Toca otra vez: se borra todo y no se puede deshacer';return}deleteAccount()};
 }
 document.querySelector('nav.tabs').onclick=e=>{const b=e.target.closest('button');if(!b)return;const v=b.dataset.v;go(v==='play'&&!activeId()?'newround':v,{sub:'hole'})};
+
+/* ---------- instalar la app ---------- */
+{
+  const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+  const ua=navigator.userAgent,ios=/iPhone|iPad|iPod/.test(ua)||(/Macintosh/.test(ua)&&navigator.maxTouchPoints>1),iosSafari=ios&&!/CriOS|FxiOS|EdgiOS|GSA|Instagram|FBAN|FBAV|WhatsApp/.test(ua);
+  const box=$('#inst'),tx=$('#itx');let deferred=null;
+  const dismissed=()=>{try{return sessionStorage.getItem('golf_inst')==='no'}catch(e){return false}};
+  const show=html=>{if(standalone||dismissed())return;tx.innerHTML=html;box.hidden=false;place()};
+  const place=()=>{box.style.bottom=(document.querySelector('nav.tabs').style.display==='none'?16:84)+'px'};
+  $('#ix').onclick=()=>{box.hidden=true;try{sessionStorage.setItem('golf_inst','no')}catch(e){}};
+  const shareIc='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-4px"><path d="M12 3v12M8 7l4-4 4 4"/><path d="M6 11H5a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1h-1"/></svg>';
+  if(!standalone){
+    if(iosSafari)show(`<b>Instala My Golf en tu iPhone</b><ol><li>Toca ${shareIc} <b>Compartir</b> (si no lo ves, toca primero <b>⋯</b> abajo)</li><li>Elige <b>Añadir a pantalla de inicio</b></li><li>Toca <b>Añadir</b></li></ol><div class="iarr">↓</div>`);
+    else if(ios)show(`<b>Instala My Golf</b><p>Abre este enlace en <b>Safari</b> para poder añadir la app a tu pantalla de inicio.</p><button class="pri full" id="icp">Copiar enlace</button>`);
+    addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferred=e;show(`<b>Instala My Golf</b><p>Tenla como una app más en tu móvil, con un toque.</p><button class="pri full" id="ibt">Instalar My Golf</button>`)});
+    addEventListener('appinstalled',()=>{box.hidden=true});
+    box.addEventListener('click',async e=>{
+      if(e.target.id==='ibt'&&deferred){deferred.prompt();const r=await deferred.userChoice;deferred=null;if(r.outcome==='accepted')box.hidden=true}
+      if(e.target.id==='icp'){try{await navigator.clipboard.writeText(location.href.split('?')[0]);toast('Enlace copiado: pégalo en Safari')}catch(_){toast(location.href.split('?')[0])}}
+    });
+    new MutationObserver(place).observe(document.querySelector('nav.tabs'),{attributes:true,attributeFilter:['style']});
+  }
+}
 init();
-const APPV='20261208224933';
+const APPV='20261208225351';
 async function checkUpdate(){try{const t=await (await fetch('./?nc='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const APPV='(\d+)'/);if(m&&m[1]!==APPV&&sessionStorage.getItem('golf_upd')!==m[1]){sessionStorage.setItem('golf_upd',m[1]);location.replace('./?v='+m[1])}}catch(e){}}
 checkUpdate();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkUpdate()});
 }

@@ -63,7 +63,7 @@ nav.tabs svg{width:24px;height:24px}
 </style>
 <div class="shell">
 <header><h1 id="ttl">Mi Golf</h1><p id="sub">Cargando…</p></header>
-<main id="app"><div class="card mut">Cargando tus rondas…</div></main>
+<main id="app"><div class="card mut">Cargando…</div></main>
 </div>
 <style>
 .hcp{display:flex;gap:14px;align-items:stretch}
@@ -132,6 +132,9 @@ td .m{display:inline-grid;place-items:center;width:30px;height:30px;font:700 18p
 <button data-v="players"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14.8c2 .7 3.2 2.4 3.6 5.2"/></svg>Jugadores</button>
 </div></nav>
 <div class="toast" id="toast"></div>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
 <script>
 {
 const $=s=>document.querySelector(s), app=$('#app');
@@ -142,30 +145,114 @@ const LS={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return 
 const S={courses:{},rounds:{},profile:{},players:{},view:'home',hole:0,sub:'hole',left:{},fold:{},sel:null,ready:false,mode:'local'};
 function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('show'),1800)}
 
-/* ---------- almacenamiento (en este iPhone) ---------- */
-const SEED={"players": {"p1796757007411": {"name": "Fernando Portillo", "hi": 35.5, "bag": [{"c": "Driver", "d": 230}, {"c": "Madera 3", "d": 205}, {"c": "Híbrido 3", "d": 190}, {"c": "Hierro 4", "d": 175}, {"c": "Hierro 5", "d": 165}, {"c": "Hierro 6", "d": 155}, {"c": "Hierro 7", "d": 145}, {"c": "Hierro 8", "d": 135}, {"c": "Hierro 9", "d": 125}, {"c": "PW", "d": 115}, {"c": "GW", "d": 95}, {"c": "LW", "d": 70}]}, "p1796757041371": {"name": "Jose Portillo", "hi": 28.7}}, "profile": {"me": {"home": "c1796755822115", "pid": "p1796757007411"}}};
-let CAT={},LOCALC={};
-const mergeC=()=>{const hid=LS.get('golf_hidden')||[],o={};for(const k in CAT)if(!hid.includes(k))o[k]=CAT[k];Object.assign(o,LOCALC);S.courses=o};
-function save(col,id,data){
-  if(col==='courses'){LOCALC[id]=data;LS.set('golf_courses',LOCALC);mergeC();return}
-  S[col][id]=data;LS.set('golf_'+col,S[col]);
+/* ---------- cuentas y datos (Firebase) ---------- */
+const FB={apiKey:"AIzaSyCpkgzRB7ZX8iFk5c8WyJZoG6y9susXHxg",authDomain:"mi-golf-9a01a.firebaseapp.com",projectId:"mi-golf-9a01a",storageBucket:"mi-golf-9a01a.firebasestorage.app",messagingSenderId:"457232135812",appId:"1:457232135812:web:446a32b2e2737b486eb4d1"};
+const ADMINS=['fernaporti4@gmail.com','mygolf000@gmail.com'];
+let fdb=null,fauth=null,USER=null,UNSUB=[];
+let CAT={},PUB={},PRIV={},MYG={};
+const PEND={};
+const isAdmin=()=>!!(USER&&USER.emailVerified&&ADMINS.includes((USER.email||'').toLowerCase()));
+const mergeC=()=>{S.courses={...(Object.keys(PUB).length?{}:CAT),...PUB,...PRIV}};
+const udoc=(col,id)=>fdb.collection('users').doc(USER.uid).collection(col).doc(id);
+const enc=(col,d)=>{d=JSON.parse(JSON.stringify(d));if(col==='rounds'&&Array.isArray(d.track)){d.trackJ=JSON.stringify(d.track);delete d.track}return d};
+const dec=(col,d)=>{if(col==='rounds'&&typeof d.trackJ==='string'){try{d.track=JSON.parse(d.trackJ)}catch(e){d.track=[]}delete d.trackJ}return d};
+const ferr=e=>{console.error(e);toast('No se pudo guardar. Revisa la conexión.')};
+function write(col,id,data,now){const k=col+'/'+id;clearTimeout(PEND[k]);const run=()=>{delete PEND[k];udoc(col,id).set(enc(col,data)).catch(ferr)};if(now)run();else PEND[k]=setTimeout(run,700)}
+function save(col,id,data,now){
+  if(!USER)return;
+  if(col==='courses'){if(isAdmin()){PUB[id]=data;fdb.collection('courses').doc(id).set(enc(col,data)).catch(ferr)}else{PRIV[id]=data;write('courses',id,data,true)}mergeC();return}
+  S[col][id]=data;write(col,id,data,now);
 }
 function del(col,id){
-  if(col==='courses'){delete LOCALC[id];LS.set('golf_courses',LOCALC);if(CAT[id]){const h=LS.get('golf_hidden')||[];h.push(id);LS.set('golf_hidden',h)}mergeC();return}
-  delete S[col][id];LS.set('golf_'+col,S[col]);
+  if(!USER)return;
+  if(col==='courses'){if(PRIV[id]){delete PRIV[id];udoc('courses',id).delete().catch(ferr)}else if(isAdmin()&&PUB[id]){delete PUB[id];fdb.collection('courses').doc(id).delete().catch(ferr)}else toast('Solo el administrador puede borrar este campo');mergeC();return}
+  delete S[col][id];const k=col+'/'+id;clearTimeout(PEND[k]);delete PEND[k];udoc(col,id).delete().catch(ferr);
+}
+const greenOf=(cid,h)=>((MYG[cid]||{})[h])||(((S.courses[cid]||{}).greens||{})[h])||null;
+function setGreen(cid,h,ll){
+  if(isAdmin()&&PUB[cid]){PUB[cid]={...PUB[cid],greens:{...(PUB[cid].greens||{}),[h]:ll}};mergeC();fdb.collection('courses').doc(cid).set({greens:{[h]:ll}},{merge:true}).catch(ferr)}
+  else{MYG={...MYG,[cid]:{...(MYG[cid]||{}),[h]:ll}};udoc('meta','greens').set(MYG).catch(ferr)}
+}
+const soft=()=>{if(S.ready&&USER&&!(document.activeElement&&/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)))render()};
+function startData(){
+  UNSUB.forEach(f=>f());UNSUB=[];S.ready=false;S.rounds={};S.players={};S.profile={};PRIV={};MYG={};
+  app.innerHTML='<div class="card mut">Cargando tus datos…</div>';
+  const need=['rounds','players','profile','courses','meta','pub'];let got=0;
+  const mark=k=>{if(S.ready)return;got|=1<<need.indexOf(k);if(got===(1<<need.length)-1){S.ready=true;afterLoad()}};
+  for(const c of['rounds','players','profile','courses','meta']){
+    UNSUB.push(fdb.collection('users').doc(USER.uid).collection(c).onSnapshot(snap=>{
+      const o={};snap.forEach(d=>{o[d.id]=dec(c,d.data())});
+      for(const k in PEND)if(k.startsWith(c+'/')){const id=k.slice(c.length+1),cur=c==='courses'?PRIV[id]:(S[c]||{})[id];if(cur)o[id]=cur}
+      if(c==='courses'){PRIV=o;mergeC()}else if(c==='meta')MYG=(o.greens)||{};else S[c]=o;
+      mark(c);soft();
+    },e=>{console.error(e);mark(c)}));
+  }
+  UNSUB.push(fdb.collection('courses').onSnapshot(snap=>{
+    const o={};snap.forEach(d=>{o[d.id]=d.data()});PUB=o;mergeC();mark('pub');soft();
+    if(isAdmin()&&snap.empty&&!snap.metadata.fromCache&&Object.keys(CAT).length)for(const id in CAT)fdb.collection('courses').doc(id).set(CAT[id]).catch(ferr);
+  },e=>{console.error(e);mark('pub')}));
+}
+function oldLocal(){
+  if(LS.get('golf_migrated'))return null;
+  const rounds=LS.get('golf_rounds')||{},players=LS.get('golf_players')||{};
+  if(!Object.keys(rounds).length&&!Object.keys(players).length)return null;
+  return{rounds,players,profile:LS.get('golf_profile')||{}};
+}
+function createProfile(){const pid='p'+Date.now(),name=S.pendingName||(USER.displayName)||(USER.email||'').split('@')[0]||'Yo';save('players',pid,{name,hi:''},true);save('profile','me',{...prof(),pid},true);S.pendingName=null}
+function afterLoad(){S.oldData=oldLocal();if(!prof().pid&&!S.oldData)createProfile();if(S.view==='auth')S.view='home';render()}
+function migrate(){
+  const o=S.oldData;if(!o)return;
+  for(const [id,r] of Object.entries(o.rounds))save('rounds',id,r,true);
+  for(const [id,p] of Object.entries(o.players))save('players',id,p,true);
+  const autoPid=prof().pid,np={...prof(),...(o.profile.me||{})};save('profile','me',np,true);
+  if(autoPid&&autoPid!==np.pid&&!o.players[autoPid]){const ap=S.players[autoPid];if(ap&&!ap.bag)del('players',autoPid)}
+  const g=LS.get('golf_greens')||{};for(const cid in g)for(const h in g[cid])setGreen(cid,+h,g[cid][h]);
+  const lc=LS.get('golf_courses')||{};for(const id in lc)save('courses',id,lc[id]);
+  LS.set('golf_migrated',USER.uid);S.oldData=null;toast('Datos pasados a tu cuenta');render();
+}
+function skipMigrate(){LS.set('golf_migrated','no');S.oldData=null;if(!prof().pid)createProfile();render()}
+async function deleteAccount(){
+  try{for(const c of['rounds','players','profile','courses','meta']){const q=await fdb.collection('users').doc(USER.uid).collection(c).get();for(const d of q.docs)await d.ref.delete()}
+    await USER.delete();toast('Cuenta borrada')}
+  catch(e){console.error(e);toast(e.code==='auth/requires-recent-login'?'Por seguridad, cierra sesión, vuelve a entrar y repítelo':'No se pudo borrar la cuenta')}
+}
+const AERR={'auth/invalid-credential':'Correo o contraseña incorrectos','auth/wrong-password':'Correo o contraseña incorrectos','auth/user-not-found':'No hay ninguna cuenta con ese correo','auth/email-already-in-use':'Ya hay una cuenta con ese correo. Entra con ella.','auth/weak-password':'La contraseña debe tener al menos 6 caracteres','auth/invalid-email':'Ese correo no es válido','auth/missing-password':'Escribe la contraseña','auth/too-many-requests':'Demasiados intentos. Espera un poco.','auth/network-request-failed':'Sin conexión a internet','auth/popup-closed-by-user':'Has cerrado la ventana de Google','auth/popup-blocked':'El iPhone bloqueó la ventana de Google. Prueba con correo y contraseña.'};
+const aerr=e=>AERR[e&&e.code]||'No se pudo completar. Inténtalo otra vez.';
+function authView(){
+  const m=S.amode||'login';
+  head('Mi Golf',m==='register'?'Crea tu cuenta':'Entra en tu cuenta');
+  app.innerHTML=`<div class="card">
+   <div class="grid2" style="margin-bottom:6px"><button id="am1" class="${m==='login'?'pri':''}">Entrar</button><button id="am2" class="${m==='register'?'pri':''}">Registrarse</button></div>
+   <form id="af">${m==='register'?'<label for="an">Tu nombre</label><input id="an" autocomplete="name" required>':''}
+   <label for="ae">Correo electrónico</label><input id="ae" type="email" autocomplete="email" required>
+   ${m==='reset'?'':`<label for="ap">Contraseña</label><input id="ap" type="password" autocomplete="${m==='register'?'new-password':'current-password'}" minlength="6" required>`}
+   <p id="amsg" class="mut" style="min-height:22px;margin:10px 0 0;color:var(--red)"></p>
+   <button class="pri full" style="min-height:52px;margin-top:6px">${m==='register'?'Crear cuenta':m==='reset'?'Enviarme un correo para cambiarla':'Entrar'}</button></form>
+   ${m==='login'?'<button id="arst" class="full" style="background:transparent;margin-top:6px">¿Has olvidado la contraseña?</button>':''}${m==='reset'?'<button id="aback" class="full" style="background:transparent;margin-top:6px">← Volver</button>':''}
+   <div class="mut" style="text-align:center;margin:14px 0 8px">o</div>
+   <button id="ag" class="full" style="min-height:52px;background:var(--card);border:1px solid var(--line)">Continuar con Google</button></div>
+   <p class="mut" style="font-size:13px;margin:4px 6px">Al crear una cuenta, Mi Golf guarda tu correo, tu nombre y lo que apuntes (rondas, jugadores, bolsa y recorridos GPS) para que puedas verlo desde cualquier móvil. Nadie más ve tus datos privados. Puedes borrar tu cuenta y todos tus datos cuando quieras desde Inicio.</p>`;
+  const msg=t=>{$('#amsg').textContent=t};
+  $('#am1').onclick=()=>{S.amode='login';authView()};$('#am2').onclick=()=>{S.amode='register';authView()};
+  const rs=$('#arst');if(rs)rs.onclick=()=>{S.amode='reset';authView()};const bk=$('#aback');if(bk)bk.onclick=()=>{S.amode='login';authView()};
+  $('#af').onsubmit=async e=>{e.preventDefault();const em=$('#ae').value.trim();msg('');
+    try{if(m==='reset'){await fauth.sendPasswordResetEmail(em);msg('');toast('Te hemos mandado un correo para cambiar la contraseña');S.amode='login';authView();return}
+      const pw=$('#ap').value;
+      if(m==='register'){const nm=$('#an').value.trim();S.pendingName=nm;const c=await fauth.createUserWithEmailAndPassword(em,pw);try{await c.user.updateProfile({displayName:nm})}catch(_){}}
+      else await fauth.signInWithEmailAndPassword(em,pw);
+    }catch(x){msg(aerr(x))}};
+  $('#ag').onclick=async()=>{msg('');try{await fauth.signInWithPopup(new firebase.auth.GoogleAuthProvider())}catch(x){msg(aerr(x))}};
 }
 async function init(){
-  S.mode='local';
-  for(const c of['rounds','profile','players'])S[c]=LS.get('golf_'+c);
-  if(!S.players&&!S.profile){S.players=SEED.players;S.profile=SEED.profile;LS.set('golf_players',S.players);LS.set('golf_profile',S.profile)}
-  for(const c of['rounds','profile','players'])S[c]=S[c]||{};
-  LOCALC=LS.get('golf_courses')||{};CAT=LS.get('golf_catalog')||{};mergeC();
-  S.ready=true;render();
-  try{const r=await fetch('courses.json?v='+Date.now(),{cache:'no-store'});if(r.ok){CAT=await r.json();LS.set('golf_catalog',CAT);mergeC();if(!(document.activeElement&&/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)))render()}}catch(e){}
+  CAT=LS.get('golf_catalog')||{};
+  fetch('courses.json?v='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(j=>{if(j){CAT=j;LS.set('golf_catalog',CAT);mergeC();soft()}}).catch(()=>{});
+  if(!window.firebase){app.innerHTML='<div class="card">No se pudo conectar. Revisa tu conexión a internet y vuelve a abrir la app.</div>';return}
+  firebase.initializeApp(FB);fauth=firebase.auth();fdb=firebase.firestore();
+  try{await fdb.enablePersistence({synchronizeTabs:true})}catch(e){}
+  fauth.onAuthStateChanged(u=>{USER=u;
+    if(u)startData();
+    else{UNSUB.forEach(f=>f());UNSUB=[];S.rounds={};S.players={};S.profile={};PRIV={};MYG={};S.ready=true;S.view='auth';render()}});
 }
-function backupText(){return JSON.stringify({v:1,date:today(),rounds:S.rounds,players:S.players,profile:S.profile,courses:LOCALC,hidden:LS.get('golf_hidden')||[],greens:greens()})}
-function restore(txt){const d=JSON.parse(txt);if(!d||d.v!==1)throw 0;S.rounds=d.rounds||{};S.players=d.players||{};S.profile=d.profile||{};LOCALC=d.courses||{};
-  for(const c of['rounds','players','profile'])LS.set('golf_'+c,S[c]);LS.set('golf_courses',LOCALC);LS.set('golf_hidden',d.hidden||[]);if(d.greens)LS.set('golf_greens',d.greens);LS.set('golf_active',null);mergeC()}
 
 /* ---------- golf ---------- */
 const prof=()=>S.profile.me||{};
@@ -213,12 +300,15 @@ function go(v,extra){S.view=v;Object.assign(S,extra||{});render();window.scrollT
 function head(t,s){$('#ttl').textContent=t;$('#sub').textContent=s}
 function render(){
   if(!S.ready)return;
+  if(!USER)S.view='auth';
+  document.querySelector('nav.tabs').style.display=S.view==='auth'?'none':'';
+  if(S.view==='auth'){authView();return}
   document.querySelectorAll('nav.tabs button').forEach(b=>b.classList.toggle('on',b.dataset.v===({rmap:'home',round:'home',history:'home',newround:'play',newcourse:'courses',bag:'home'}[S.view]||S.view)));
   ({home,play,history,courses,newround,newcourse,players,bag,rmap,round:roundView})[S.view]();
 }
 function home(){
   const p=me(),e=estHI(),d=diffs(),act=activeId();
-  head('Hola'+(p.name?', '+p.name:''),'Tus datos se guardan en este iPhone');
+  head('Hola'+(p.name?', '+p.name:''),isAdmin()?'Administrador · tus datos están en tu cuenta':'Tus datos están guardados en tu cuenta');
   const done=Object.values(S.rounds).filter(r=>r.done).sort((a,b)=>a.date.localeCompare(b.date));
   const t18=done.filter(r=>r.range==='18').map(r=>({r,t:tot(r,r.players[0])})).filter(x=>x.t.n===18);
   const last=t18.slice(-8),mx=Math.max(...last.map(x=>x.t.g),1),mn=Math.min(...last.map(x=>x.t.g),mx);
@@ -236,21 +326,23 @@ function home(){
    <div><b>${pn?(pp/pn).toFixed(1):'—'}</b><span>putts por hoyo</span></div><div><b>${t18.length?Math.round(t18.slice(-5).reduce((a,x)=>a+x.t.g,0)/Math.min(5,t18.length)):'—'}</b><span>media últimas 5</span></div><div><b>${Object.keys(S.courses).length}</b><span>campos</span></div></div>
    ${last.length>1?`<div class="mut" style="margin-top:12px">Golpes en tus últimas rondas de 18 hoyos</div><div class="bars">${last.map(x=>`<div><b>${x.t.g}</b><i style="height:${20+70*(x.t.g-mn+1)/(mx-mn+1)}%"></i></div>`).join('')}</div>`:''}
   </div>
+  ${S.oldData?`<div class="card" style="border:2px solid var(--y)"><h2>Tienes datos en este iPhone</h2><p class="mut" style="margin-top:0">${Object.keys(S.oldData.rounds).length} rondas y ${Object.keys(S.oldData.players).length} jugadores guardados antes de crear tu cuenta. ¿Los pasamos a tu cuenta?</p><div class="grid2"><button class="pri" id="mig">Sí, pasarlos</button><button id="nomig">No, empezar de cero</button></div></div>`:''}
   ${bagCard()}
   ${roundsCard()}
-  <div class="card"><h2>Copia de seguridad</h2><p class="mut" style="margin-top:0">Tus rondas, jugadores y bolsa se guardan en este iPhone. Copia la copia de seguridad de vez en cuando y pégala en Notas. Si borras la app o cambias de móvil, la restauras aquí.</p>
-   <button class="grn full" id="bkp">Copiar copia de seguridad</button>
-   <details style="margin-top:10px"><summary style="cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:600">Restaurar una copia</summary>
-   <textarea id="rtx" rows="4" aria-label="Pega aquí tu copia de seguridad" style="width:100%;font-size:16px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink)"></textarea>
-   <button class="danger full" id="rbt" style="margin-top:8px">Restaurar (sustituye los datos actuales)</button></details></div>`;
+  <div class="card"><h2>Tu cuenta</h2><p class="mut" style="margin:0 0 10px">${esc(USER.email||'')}${isAdmin()?' · Administrador':''}</p>
+   <button class="full" id="lo">Cerrar sesión</button>
+   <details style="margin-top:8px"><summary style="cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:600">Privacidad y borrar cuenta</summary>
+   <p class="mut" style="font-size:14px">Mi Golf guarda tu correo, tu nombre y lo que apuntas (rondas, jugadores, bolsa y recorridos GPS) para que lo veas desde cualquier móvil. Solo tú puedes verlo. Los campos de golf son comunes para todos.</p>
+   <button class="danger full" id="dacc">Borrar mi cuenta y todos mis datos</button></details></div>`;
   const hiI=$('#hi');if(hiI)hiI.onchange=ev=>{const v=ev.target.value.replace(',','.').trim(),id=prof().pid;save('players',id,{...S.players[id],hi:v===''?'':+v},true);$('#hiShow').textContent=v||'—'};
   const pm=$('#pickMe');if(pm)pm.onclick=()=>go('players');
   $('#eb').onclick=()=>go('bag',{back:'home'});
   app.querySelectorAll('details.fold').forEach(d=>d.ontoggle=()=>{S.fold[d.dataset.f]=d.open});
   app.querySelectorAll('[data-id]').forEach(b=>b.onclick=()=>go('round',{sel:b.dataset.id}));
   app.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{if(b.dataset.sure){del('rounds',b.dataset.del);toast('Ronda borrada');home()}else{b.dataset.sure=1;b.textContent='¿Seguro?';b.classList.add('sure')}});
-  $('#bkp').onclick=async()=>{const t=backupText();try{await navigator.clipboard.writeText(t);toast('Copiada. Pégala en Notas')}catch(e){$('#rtx').value=t;$('#rtx').closest('details').open=true;$('#rtx').select();toast('Selecciona el texto y cópialo')}};
-  $('#rbt').onclick=()=>{const b=$('#rbt');if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Toca otra vez para restaurar';return}try{restore($('#rtx').value.trim());toast('Copia restaurada');go('home')}catch(e){toast('Ese texto no es una copia válida');b.dataset.sure='';b.textContent='Restaurar (sustituye los datos actuales)'}};
+  $('#lo').onclick=()=>{UNSUB.forEach(f=>f());UNSUB=[];fauth.signOut()};
+  $('#dacc').onclick=()=>{const b=$('#dacc');if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Toca otra vez: se borra todo y no se puede deshacer';return}deleteAccount()};
+  const mg=$('#mig');if(mg){mg.onclick=migrate;$('#nomig').onclick=skipMigrate}
   app.querySelectorAll('[data-bd]').forEach(i=>i.onchange=()=>{const id=prof().pid;if(!id)return;const v=Math.round(+i.value.replace(',','.'))||null;i.value=v??'';const nb=bagOf().map(x=>x.c===i.dataset.bd?{c:x.c,d:v}:{...x});save('players',id,{...S.players[id],bag:nb},true);toast('Guardado: '+lbl(i.dataset.bd)+(v?' '+v+' m':''))});
   $('#goPlay').onclick=()=>go(act?'play':'newround',{hole:0,sub:'hole'});
 }
@@ -429,8 +521,6 @@ function bag(){
 
 /* ---------- GPS y mapa ---------- */
 const dist=(a,b)=>{const R=6371000,t=x=>x*Math.PI/180,dl=t(b[0]-a[0]),dn=t(b[1]-a[1]),q=Math.sin(dl/2)**2+Math.cos(t(a[0]))*Math.cos(t(b[0]))*Math.sin(dn/2)**2;return Math.round(2*R*Math.asin(Math.sqrt(q)))};
-const greens=()=>LS.get('golf_greens')||{};
-const greenOf=(cid,h)=>(greens()[cid]||{})[h]||null;
 let GW=null,GERR='';
 function startGPS(){
   if(GW!=null||!navigator.geolocation)return;
@@ -472,7 +562,7 @@ function holeMap(id,r,h,topHtml){
    <button class="full" id="back" style="margin-top:10px">← Volver al hoyo ${h+1}</button>`;
   $('#back').onclick=()=>{S.sub='hole';S.tap=null;play()};
   $('#shot').onclick=()=>{if(!S.pos){toast('Aún no hay señal GPS');return}r.shots=r.shots||[];r.shots.push({h,ll:[+S.pos[0].toFixed(6),+S.pos[1].toFixed(6)],t:Date.now()});save('rounds',id,r);toast('Golpe marcado');drawHole()};
-  $('#setg').onclick=()=>{const ll=S.tap||S.pos;if(!ll){toast('Toca el centro del green en el mapa');return}const g=greens();(g[r.courseId]=g[r.courseId]||{})[h]=[+ll[0].toFixed(6),+ll[1].toFixed(6)];LS.set('golf_greens',g);S.tap=null;toast('Green del hoyo '+(h+1)+' guardado');drawHole()};
+  $('#setg').onclick=()=>{const ll=S.tap||S.pos;if(!ll){toast('Toca el centro del green en el mapa');return}setGreen(r.courseId,h,[+ll[0].toFixed(6),+ll[1].toFixed(6)]);S.tap=null;toast('Green del hoyo '+(h+1)+' guardado');drawHole()};
   startGPS();
   $('#minfo').textContent='Cargando mapa…';
   loadL().then(()=>{if(S.view!=='play'||S.sub!=='map'||!$('#map'))return;
@@ -515,7 +605,7 @@ function rmap(){
 }
 document.querySelector('nav.tabs').onclick=e=>{const b=e.target.closest('button');if(!b)return;const v=b.dataset.v;go(v==='play'&&!activeId()?'newround':v,{sub:'hole'})};
 init();
-const APPV='20261208210840';
+const APPV='20261208221257';
 async function checkUpdate(){try{const t=await (await fetch('./?nc='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const APPV='(\d+)'/);if(m&&m[1]!==APPV&&sessionStorage.getItem('golf_upd')!==m[1]){sessionStorage.setItem('golf_upd',m[1]);location.replace('./?v='+m[1])}}catch(e){}}
 checkUpdate();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkUpdate()});
 }

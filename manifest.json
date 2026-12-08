@@ -1,6 +1,6 @@
 {
- "name": "Mi Golf",
- "short_name": "Mi Golf",
+ "name": "My Golf",
+ "short_name": "My Golf",
  "start_url": "./",
  "scope": "./",
  "display": "standalone",

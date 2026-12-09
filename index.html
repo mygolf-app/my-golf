@@ -29,6 +29,8 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-
 button,input,select{font:inherit;color:inherit}
 button{cursor:pointer;border:0;border-radius:12px;min-height:44px;padding:0 16px;background:var(--line);font-weight:600}
 details.ctd>summary{list-style:none;display:inline-flex;align-items:center;cursor:pointer;min-height:44px;padding:0 16px;border-radius:12px;background:var(--line);font-weight:600}details.ctd>summary::-webkit-details-marker{display:none}details.ctd>summary:focus-visible{outline:3px solid var(--y);outline-offset:2px}details.ctd[open]>summary{margin-bottom:10px}
+.tdot{display:inline-block;width:20px;height:20px;border-radius:50%;border:2px solid #1b1b1b;vertical-align:middle;flex:none;box-sizing:border-box}.tdot.sm{width:14px;height:14px;border-width:1.5px;vertical-align:-2px}.tdot.none{background:transparent;border-style:dashed;border-color:var(--mut)}
+.tpick{display:flex;flex-wrap:wrap;gap:8px;margin-top:4px}.tpick button{display:inline-flex;align-items:center;gap:8px;background:var(--bg);border:2px solid transparent;padding:0 12px;min-height:44px}.tpick button[aria-checked=true]{border-color:var(--g2);background:var(--card)}.tpick small{font-weight:500;color:var(--mut);font-size:12px}
 button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--y);outline-offset:2px}
 input,select{font-size:16px;min-height:44px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--card);width:100%}
 input[type=date]{-webkit-appearance:none;appearance:none;display:block;height:44px;min-height:44px;max-width:100%;line-height:26px;text-align:left}
@@ -104,7 +106,7 @@ main{padding:14px}
 .grn{background:var(--g2);color:#fff}
 .danger{background:transparent;color:var(--red);border:1px solid var(--red)}
 .full{width:100%}
-label{display:block;font-size:14px;color:var(--mut);margin:10px 0 4px}
+label,.lbl{display:block;font-size:14px;color:var(--mut);margin:10px 0 4px}
 .grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
 nav.tabs{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);display:flex;justify-content:center;padding:6px 6px calc(6px + env(safe-area-inset-bottom))}
 nav.tabs div{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));width:100%;max-width:560px;gap:4px}
@@ -238,6 +240,10 @@ const PEND={};
 const isAdmin=()=>!!(USER&&USER.emailVerified&&ADMINS.includes((USER.email||'').toLowerCase()));
 const noAz=o=>Object.fromEntries(Object.entries(o||{}).map(([k,c])=>[k,{...c,tees:(c.tees||[]).filter(t=>t.name!=='Azules')}]));
 const mergeC=()=>{S.courses=noAz(Object.fromEntries(Object.entries({...CAT,...PUB,...PRIV}).filter(([k,c])=>c&&!c.deleted)))};
+const TCOL={Blancas:'#ffffff',Amarillas:'#f5c518',Rojas:'#d93a3a',Azules:'#2a6fdb',Negras:'#111111',Verdes:'#2e9e4f',Naranjas:'#f08a24',Doradas:'#c9a227',Plateadas:'#bfc5cc'};
+const tdot=(n,sm)=>n?`<span class="tdot${sm?' sm':''}" style="background:${TCOL[n]||'#9aa3a0'}" role="img" aria-label="${esc(n)}" title="${esc(n)}"></span>`:`<span class="tdot none${sm?' sm':''}" role="img" aria-label="Sin elegir" title="Sin elegir"></span>`;
+const tpick=(id,opts,cur,lbl)=>`<input type="hidden" id="${id}" value="${esc(cur??'')}"><div class="tpick" role="radiogroup" aria-label="${esc(lbl||'Salida')}" data-for="${id}">${opts.map(o=>`<button type="button" role="radio" aria-checked="${String(o.v)===String(cur??'')}" data-v="${esc(o.v)}">${tdot(o.n)}${o.sub?`<small>${esc(o.sub)}</small>`:''}</button>`).join('')}</div>`;
+document.addEventListener('click',e=>{const b=e.target.closest('.tpick button');if(!b)return;const g=b.parentElement,inp=document.getElementById(g.dataset.for);g.querySelectorAll('button').forEach(x=>x.setAttribute('aria-checked',x===b));inp.value=b.dataset.v;inp.dispatchEvent(new Event('change'))});
 const ownC=id=>!!(PRIV[id]&&!CAT[id]&&!PUB[id]),canEdC=id=>isAdmin()||ownC(id);
 const udoc=(col,id)=>fdb.collection('users').doc(USER.uid).collection(col).doc(id);
 const enc=(col,d)=>{d=JSON.parse(JSON.stringify(d));if(col==='rounds'&&Array.isArray(d.track)){d.trackJ=JSON.stringify(d.track);delete d.track}return d};
@@ -399,7 +405,7 @@ const activeId=()=>{const a=LS.get('golf_active');if(a&&S.rounds[a]&&!S.rounds[a
 
 /* ---------- vistas ---------- */
 function go(v,extra){S.view=v;Object.assign(S,extra||{});render();window.scrollTo(0,0)}
-function head(t,s){$('#ttl').textContent=t;$('#sub').textContent=s}
+function head(t,s,h){$('#ttl').textContent=t;if(h)$('#sub').innerHTML=h;else $('#sub').textContent=s}
 function render(){
   if(!S.ready)return;
   if(!USER)S.view='auth';
@@ -450,7 +456,7 @@ function newround(){
   const p=me(),home=p.home&&S.courses[p.home]?p.home:cs[0][0];
   app.innerHTML=`<div class="card">
    <label for="c">Campo</label><select id="c">${cs.map(([id,c])=>`<option value="${esc(id)}"${id===home?' selected':''}>${esc(c.name)}</option>`).join('')}</select>
-   <div class="grid2"><div><label for="t">Salida</label><select id="t"></select></div><div><label for="rg">Hoyos</label><select id="rg"><option value="18">18 hoyos</option><option value="front">Primeros 9</option><option value="back">Últimos 9</option></select></div></div>
+   <span class="lbl">Salida</span><div id="tw"></div><label for="rg">Hoyos</label><select id="rg"><option value="18">18 hoyos</option><option value="front">Primeros 9</option><option value="back">Últimos 9</option></select>
    <label for="dt">Fecha</label><input type="date" id="dt" value="${today()}">
   </div>
   <div class="card"><h2>Jugadores</h2><div id="pls"></div><div id="chips" class="row" style="margin:4px 0 10px"></div><button id="addp" class="full">Añadir jugador nuevo</button></div>
@@ -462,7 +468,7 @@ function newround(){
   $('#pls').onclick=e=>{const r=e.target.closest('[data-rm]');if(r){pls.splice(+r.dataset.rm,1);drawP()}};
   $('#addp').onclick=()=>{pls.push({name:'',hi:''});drawP()};
   $('#chips').onclick=e=>{const b=e.target.closest('[data-add]');if(!b)return;const x=S.players[b.dataset.add];pls.push({name:x.name,hi:x.hi??'',pid:b.dataset.add});drawP()};
-  const tees=()=>{const c=S.courses[$('#c').value];$('#t').innerHTML=(c.tees||[]).map((t,i)=>`<option value="${i}"${t.name===SET().tee?' selected':''}>${esc(t.name)}${t.cr&&t.slope?` · ${t.cr} / ${t.slope}`:' · sin valoración'}</option>`).join('')};
+  const tees=()=>{const c=S.courses[$('#c').value];const ts=c.tees||[],si=Math.max(0,ts.findIndex(t=>t.name===SET().tee));$('#tw').innerHTML=tpick('t',ts.map((t,i)=>({v:i,n:t.name,sub:t.cr&&t.slope?`${t.cr} / ${t.slope}`:'sin valoración'})),si)};
   tees();$('#c').onchange=tees;$('#rg').value=SET().holes==='9'?'front':'18';
   $('#start').onclick=()=>{
     const cid=$('#c').value,c=S.courses[cid],tee=c.tees[+$('#t').value]||{name:'',cr:72,slope:113},range=$('#rg').value,nine=range!=='18';
@@ -479,7 +485,7 @@ function play(){
   const id=activeId();if(!id){newround();S.view='newround';return}
   const r=S.rounds[id],idx=holesOf(r);if(S.hole>=idx.length)S.hole=0;
   const h=idx[S.hole];
-  head(r.course,`${fdate(r.date)} · Salida ${r.tee} · ${r.range==='18'?'18 hoyos':r.range==='front'?'Primeros 9':'Últimos 9'}`);
+  head(r.course,'',`${esc(fdate(r.date))}${r.tee?' · '+tdot(r.tee,1):''} · ${r.range==='18'?'18 hoyos':r.range==='front'?'Primeros 9':'Últimos 9'}`);
   const pills=`<div class="pills" id="pills">${idx.map((x,i)=>`<button class="${i===S.hole&&S.sub!=='card'?'on':''} ${r.players[0].strokes[x]!=null?'done':''}" data-h="${i}" aria-label="Hoyo ${x+1}">${x+1}</button>`).join('')}<button data-card="1" class="${S.sub==='card'?'on':''}">Tarjeta</button></div>`;
   const top=`<div class="row sp" style="margin-bottom:8px"><span class="mut">Ronda en juego</span><button id="nr" class="danger">Salir sin guardar</button></div>`;
   if(S.sub==='card'){app.innerHTML=top+pills+cardTable(r)+`<div class="card"><button class="pri full" id="fin">Terminar y guardar ronda</button><button class="danger full" id="rm" style="margin-top:8px">Borrar esta ronda</button><div class="confirm row" id="cf"><span class="mut">¿Seguro? No se puede deshacer.</span><button class="danger" id="rm2">Sí, borrar</button></div></div>`;bindPills(idx);
@@ -524,7 +530,7 @@ function scoreCard(r,p,first,share){
     <div class="lb">PAR</div>${hs.map(h=>`<div class="pr">${r.par[h]}</div>`).join('')}<div class="pr">${par}</div>
     <div></div>${hs.map(h=>`<div class="v ${cls(p.strokes[h],r.par[h])}">${p.strokes[h]??'–'}</div>`).join('')}<div class="tt">${pl.length?pl.reduce((a,h)=>a+p.strokes[h],0):'–'}</div></div>`};
   const out=idx.filter(h=>h<9),inn=idx.filter(h=>h>=9),dw=L('DOM LUN MAR MIÉ JUE VIE SÁB','SUN MON TUE WED THU FRI SAT').split(' '),ms=L('ENE FEB MAR ABR MAY JUN JUL AGO SEP OCT NOV DIC','JAN FEB MAR APR MAY JUN JUL AUG SEP OCT NOV DEC').split(' '),d=new Date((r.date||today())+'T12:00');
-  return `<div class="rc">${first?`<h3>${esc(r.course)} (${idx.length})</h3><div class="dt">${dw[d.getDay()]} · ${d.getDate()} ${ms[d.getMonth()]} ${d.getFullYear()} · ${esc(r.tee||'')}</div>`:''}
+  return `<div class="rc">${first?`<h3>${esc(r.course)} (${idx.length})</h3><div class="dt">${dw[d.getDay()]} · ${d.getDate()} ${ms[d.getMonth()]} ${d.getFullYear()}${r.tee?' · '+tdot(r.tee,1):''}</div>`:''}
    ${r.players.length>1||!first?`<div class="who">${esc(p.name)}</div>`:''}${blk(out,'IDA')}${blk(inn,'VUELTA')}
    <div class="ft"><span class="lb">TOTAL</span><span class="big">${t.n?t.g:'–'}</span>${t.n?`<span class="pill">${t.vs>0?'+':''}${t.vs===0?'E':t.vs}</span>`:''}<span class="pts">${t.pts} pts<small>Neto ${t.net} · recibe ${p.ch||0}</small></span></div></div>${share?`<button class="full" data-share="${share-1}" style="margin:-4px 0 14px">Compartir tarjeta${r.players.length>1?' de '+esc(p.name):''}</button>`:''}`;
 }
@@ -571,7 +577,7 @@ function prepShare(r){
 }
 function roundView(){
   const r=S.rounds[S.sel];if(!r){go('home');return}
-  head(r.course,`${fdate(r.date)} · Salida ${r.tee}${r.cr&&r.slope?` (${r.cr} / ${r.slope})`:''}`);
+  head(r.course,'',`${esc(fdate(r.date))}${r.tee?' · '+tdot(r.tee,1):''}${r.cr&&r.slope?` ${esc(r.cr)} / ${esc(r.slope)}`:''}`);
   app.innerHTML=`<button id="bk" style="margin-bottom:10px">← Volver</button>`+((r.track&&r.track.length>1)||(r.shots&&r.shots.length)?`<button class="pri full" id="vr" style="margin-bottom:10px">Ver recorrido en el mapa</button>`:'')+r.players.map((p,i)=>scoreCard(r,p,i===0,i+1)).join('')+`<div class="card"><button id="reopen" class="full">Reabrir para corregir</button><button class="danger full" id="rm" style="margin-top:8px">Borrar ronda</button><div class="confirm row" id="cf"><span class="mut">¿Seguro? No se puede deshacer.</span><button class="danger" id="rm2">Sí, borrar</button></div></div>`;
   prepShare(r);
   $('#bk').onclick=()=>go('home',{fold:{...S.fold,rounds:true}});const vr=$('#vr');if(vr)vr.onclick=()=>go('rmap',{sel:S.sel});
@@ -584,7 +590,7 @@ function courses(){
   head('Campos','Dime en el chat dónde juegas y cargo el campo');
   app.innerHTML=`<input id="cq" type="search" placeholder="Buscar campo o pueblo…" aria-label="Buscar campo" style="margin-bottom:12px">${cs.map(([id,c])=>`<div class="card" data-q="${esc((c.name+' '+(c.place||'')).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,''))}"><div class="row sp"><h2 style="margin:0">${esc(c.name)}</h2>${id===hm?'<span class="mut">Tu campo</span>':`<button data-home="${esc(id)}">Marcar como mi campo</button>`}</div>
    <p class="mut" style="margin:6px 0">${esc(c.place||'')} · Par ${c.par.reduce((a,b)=>a+b,0)}</p>
-   <div class="scroll"><table><thead><tr><th class="l">Salida</th><th>Valor de campo</th><th>Slope</th></tr></thead><tbody>${(c.tees||[]).map(t=>`<tr><td class="l">${esc(t.name)}</td><td>${esc(t.cr??'—')}</td><td>${esc(t.slope??'—')}</td></tr>`).join('')}</tbody></table></div>
+   <div class="scroll"><table><thead><tr><th class="l">Salida</th><th>Valor de campo</th><th>Slope</th></tr></thead><tbody>${(c.tees||[]).map(t=>`<tr><td class="l">${tdot(t.name)}</td><td>${esc(t.cr??'—')}</td><td>${esc(t.slope??'—')}</td></tr>`).join('')}</tbody></table></div>
    <details class="ctd" style="margin-top:10px"><summary>Ver tarjeta del campo</summary>${courseTable(c,(c.tees&&c.tees[0]&&c.tees[0].name)||'')}</details>
    ${canEdC(id)?`<div class="row" style="margin-top:10px"><button data-edc="${esc(id)}">Editar campo</button><button class="danger" data-delc="${esc(id)}">Borrar campo</button></div>`:''}</div>`).join('')}
    <div class="card"><h2>Añadir un campo</h2><p class="mut" style="margin-top:0">Lo más fácil: dime en el chat el nombre del campo y cargo su tarjeta. Si prefieres, puedes meterlo tú.</p><p class="mut" style="margin:0 0 10px">${isAdmin()?'Como administrador, los campos que añadas los verán todos los usuarios.':'Los campos que añadas solo los verás tú, en tu cuenta.'}</p><button class="grn full" id="nc">Añadir campo a mano</button></div>`;
@@ -610,7 +616,7 @@ function newcourse(){
   const tr=(l,k)=>`<tr class="sum"><td class="l">${l}</td><td class="num" id="sp${k}" style="font-size:20px"></td><td></td><td class="num" id="sd${k}" style="font-size:20px"></td></tr>`;
   app.innerHTML=`<div class="card"><label for="cn">Nombre del campo</label><input id="cn" placeholder="Ej.: Club de Golf …" value="${esc(c0.name)}">
    <label for="cp">Localidad</label><input id="cp" value="${esc(c0.place||'')}">
-   <div class="grid2" style="grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) minmax(0,1fr)"><div><label for="tn">Salida</label><select id="tn">${['Blancas','Amarillas','Azules'].map(x=>`<option${x===t0.name?' selected':''}>${x}</option>`).join('')}</select></div><div><label for="tc">Valor campo</label><input id="tc" inputmode="decimal" value="${esc(t0.cr)}"></div><div><label for="ts">Slope</label><input id="ts" inputmode="numeric" value="${esc(t0.slope)}"></div></div></div>
+   <div class="grid2" style="grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) minmax(0,1fr)"><div><span class="lbl">Salida</span>${tpick('tn',['Blancas','Amarillas'].map(x=>({v:x,n:x})),['Blancas','Amarillas'].includes(t0.name)?t0.name:'Amarillas')}</div><div><label for="tc">Valor campo</label><input id="tc" inputmode="decimal" value="${esc(t0.cr)}"></div><div><label for="ts">Slope</label><input id="ts" inputmode="numeric" value="${esc(t0.slope)}"></div></div></div>
    <div class="card"><div class="scroll"><table><thead><tr><th class="l">Hoyo</th><th>Par</th><th>Hándicap</th><th>Metros</th></tr></thead><tbody>${rows(0,9)}${tr('Ida','i')}${rows(9,18)}${tr('Vuelta','v')}${tr('TOTAL','t')}</tbody></table></div></div>
    <div class="nav2"><button id="cx">Cancelar</button><button class="pri" id="sv">Guardar campo</button></div>`;
   const n=v=>+String(v).replace(',','.');
@@ -794,7 +800,7 @@ function settings(){
   ${isAdmin()?`<div class="sh">Usuarios de My Golf</div><div class="card" id="adm"><span class="mut">Cargando…</span></div>`:''}
   <div class="sh">Juego</div><div class="card sg">
    <label class="srow"><span class="st">Campo habitual</span><select id="shm" style="max-width:55%">${cs.map(([id,c])=>`<option value="${esc(id)}"${id===prof().home?' selected':''}>${esc(c.name)}</option>`).join('')}</select></label>
-   <label class="srow"><span class="st">Salida habitual</span><select id="ste" style="max-width:55%">${['','Blancas','Amarillas'].map(x=>`<option value="${x}"${x===st.tee?' selected':''}>${x||'Sin elegir'}</option>`).join('')}</select></label>
+   <div class="srow"><span class="st">Salida habitual</span>${tpick('ste',['','Blancas','Amarillas'].map(x=>({v:x,n:x})),st.tee||'','Salida habitual')}</div>
    <div class="srow"><span class="st">Hoyos</span>${seg('holes',[['18','18'],['9','9']])}</div>
    <div class="srow"><span class="st">Distancias en</span>${seg('units',[['m','Metros'],['yd','Yardas']])}</div></div>
   <div class="sh">GPS y mapa</div><div class="card sg">
@@ -878,7 +884,7 @@ window.installGuide=function(){
   }
 }
 init();
-const APPV='20261209184818';
+const APPV='20261209185541';
 async function checkUpdate(){try{const t=await (await fetch('./?nc='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const APPV='(\d+)'/);if(m&&m[1]!==APPV&&sessionStorage.getItem('golf_upd')!==m[1]){sessionStorage.setItem('golf_upd',m[1]);location.replace('./?v='+m[1])}}catch(e){}}
 if(!window.DEMO){checkUpdate();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkUpdate()})}
 }

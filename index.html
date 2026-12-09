@@ -34,7 +34,7 @@ input[type=date]{-webkit-appearance:none;appearance:none;display:block;height:44
 input[type=date]::-webkit-date-and-time-value{text-align:left;margin:0}
 input[type=date]::-webkit-calendar-picker-indicator{margin:0}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
-</style>
+html.demo #inst,html.demo #ig{display:none!important}html.demo.framed header{padding-top:58px!important}</style>
 <script>
 /* ---------- idioma / language ---------- */
 (function(){
@@ -216,16 +216,14 @@ td .m{display:inline-grid;place-items:center;width:30px;height:30px;font:700 18p
 <div class="toast" id="toast"></div>
 <div class="ig" id="ig" hidden role="dialog" aria-modal="true" aria-labelledby="igt"><div><div class="bx" id="igb"></div><div class="arr" id="iga" aria-hidden="true">↓</div></div></div>
 <div class="inst" id="inst" hidden><button class="ix" id="ix" aria-label="Cerrar">✕</button><div id="itx"></div></div>
-<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+<script>window.DEMO=!!window.FORCE_DEMO||/[?&]demo=1\b/.test(location.search);if(DEMO){document.documentElement.classList.add('demo');if(window.FORCE_DEMO||/[?&]framed=1\b/.test(location.search))document.documentElement.classList.add('framed');document.write('<script src="demo.js?v='+(Date.now()/36e5|0)+'"><\/script>')}else document.write('<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"><\/script><script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"><\/script><script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"><\/script>')</script>
 <script>
 {
 const $=s=>document.querySelector(s), app=$('#app');
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 const fdate=s=>{if(!s)return'';const [y,m,d]=s.split('-');return `${+d}/${+m}/${y}`};
-const LS={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const MEM={};const LS=window.DEMO?{get(k){return k in MEM?JSON.parse(MEM[k]):null},set(k,v){MEM[k]=JSON.stringify(v)}}:{get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 const S={courses:{},rounds:{},profile:{},players:{},view:'home',hole:0,sub:'hole',left:{},fold:{},sel:null,ready:false,mode:'local'};
 function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('show'),1800)}
 
@@ -877,9 +875,9 @@ window.installGuide=function(){
   }
 }
 init();
-const APPV='20261209164849';
+const APPV='20261209183152';
 async function checkUpdate(){try{const t=await (await fetch('./?nc='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const APPV='(\d+)'/);if(m&&m[1]!==APPV&&sessionStorage.getItem('golf_upd')!==m[1]){sessionStorage.setItem('golf_upd',m[1]);location.replace('./?v='+m[1])}}catch(e){}}
-checkUpdate();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkUpdate()});
+if(!window.DEMO){checkUpdate();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkUpdate()})}
 }
 </script>
 </body>

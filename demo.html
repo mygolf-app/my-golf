@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>My Golf · Demo</title>
+<meta name="claude:search" content="Demo de la app My Golf dentro de un marco de iPhone, con un golfista inventado y meses de rondas, jugadores y bolsa de palos ya rellenos. Se puede tocar y usar: tarjeta de resultado tipo Hole19, compartir tarjeta, hándicap, 34 campos de Madrid y ajustes.">
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;600&family=Barlow+Condensed:wght@700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: product showcase, calm
+   IDEA: the phone on a putting green
+   PICTURE: the live app inside an iPhone frame
+   COLOUR and TYPE: deep fairway green ground, flag yellow accent; Barlow
+   LAYOUT: phone centred, short caption beside it on wide screens, above it on narrow */
+:root{color-scheme:light dark;--bg:light-dark(#dfe9e2,#08130e);--ink:light-dark(#10231a,#e6efe9);--mut:light-dark(#4f6458,#93a89b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;min-height:100vh;overflow:hidden;background:radial-gradient(ellipse at 50% 110%,light-dark(#b9d3c1,#123326),var(--bg) 60%);color:var(--ink);font:16px/1.55 Barlow,system-ui,sans-serif;display:flex;align-items:center;justify-content:center;gap:56px;padding:32px 16px;flex-wrap:wrap}
+.cap{max-width:320px}
+.cap h1{font:700 44px/1.05 "Barlow Condensed",sans-serif;margin:0 0 10px;text-wrap:balance}
+.cap p{margin:0 0 10px;color:var(--mut)}
+.cap ul{margin:0;padding-left:18px;color:var(--mut)}
+.cap li{margin:4px 0}
+.tag{display:inline-block;background:#f4c430;color:#10231a;font-weight:600;font-size:13px;padding:3px 10px;border-radius:99px;margin-bottom:12px}
+.stage{flex:none;position:relative}
+.phone{width:414px;height:868px;transform-origin:0 0;position:absolute;top:0;left:0;border-radius:56px;padding:12px;background:#111;box-shadow:0 0 0 2px #3a3a3a,0 30px 80px #0006;position:relative;flex:none}
+.phone iframe{width:100%;height:100%;border:0;border-radius:44px;background:#0b1511;display:block}
+.island{position:absolute;top:2.6%;left:50%;transform:translateX(-50%);width:28%;height:3.8%;background:#000;border-radius:20px;z-index:2;pointer-events:none}
+@media(max-width:760px){body{padding:16px 8px;gap:0}.cap{display:none}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="cap">
+ <span class="tag" data-es="Demo · datos inventados">Demo · sample data</span>
+ <h1 data-es="My Golf, como si llevaras meses usándola">My Golf, as if you'd been using it for months</h1>
+ <p data-es="Carlos Martín, hándicap 12,6, con 10 rondas guardadas y una a medias hoy en La Dehesa.">Carlos Martín, handicap 12.6, with 10 saved rounds and one in progress today at La Dehesa.</p>
+ <ul><li data-es="<b>Inicio:</b> hándicap, números, bolsa y rondas. Toca una ronda para ver su tarjeta y compartirla"><b>Home:</b> handicap, stats, bag and rounds. Tap a round to see and share its scorecard</li>
+ <li data-es="<b>Jugar:</b> ronda en curso con marcador hoyo a hoyo"><b>Play:</b> round in progress, hole-by-hole scoring</li>
+ <li data-es="<b>Campos:</b> 34 campos de Madrid con buscador"><b>Courses:</b> 34 Madrid courses with search</li>
+ <li data-es="<b>Jugadores:</b> Laura, Diego y Marta"><b>Players:</b> Laura, Diego and Marta</li>
+ <li data-es="<b>Ajustes:</b> idioma, unidades, GPS, tema y compartir la app"><b>Settings:</b> language, units, GPS, theme and sharing the app</li></ul>
+ <p class="live" style="font-size:14px;margin-top:18px" data-es="Esta demo usa siempre la última versión de la app. Lo que toques aquí no se guarda.">This demo always runs the latest version of the app. Nothing you do here is saved.</p>
+</div>
+<div class="stage" id="stage"><div class="phone" id="ph"><div class="island"></div><iframe src="./?demo=1&framed=1" title="App My Golf (demo)"></iframe></div></div>
+<script>{const st=document.getElementById('stage'),ph=document.getElementById('ph');const fit=()=>{const wide=innerWidth>760,aw=innerWidth-(wide?420:16),ah=innerHeight-32,k=Math.min(1,aw/414,ah/868);ph.style.transform=`scale(${k})`;st.style.width=414*k+'px';st.style.height=868*k+'px'};addEventListener('resize',fit);fit()}</script>
+<script>{let l;try{l=localStorage.getItem('golf_lang')}catch(e){}if(l!=='es'&&l!=='en')l=/^es\b/i.test(navigator.language||'')?'es':'en';
+if(l==='es'){document.documentElement.lang='es';document.querySelectorAll('[data-es]').forEach(e=>e.innerHTML=e.dataset.es)}}</script>
+</body>
+</html>
